@@ -4,12 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx server.ts",
-    "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
-    "start": "node dist/server.cjs",
+    "dev": "vite",
+    "build": "vite build",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "start": "vite preview",
+    "test": "node --test tests/rto-lite.test.mjs",
+    "lint": "node --check src/rto/main.js && node --check src/rto/core.js && node --check src/rto/pod.js"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

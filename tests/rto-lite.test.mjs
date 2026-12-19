@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { normalizeAWB, istDate, formatBatch, csvCell, summarize, dayEmail } from '../src/rto/core.js';
+assert.equal(normalizeAWB(' 00abc '),'00ABC');
+assert.equal(istDate(new Date('2026-12-18T19:30:00Z')),'2026-12-19');
+assert.equal(formatBatch({batch_no:17}),'RTO-000017');
+assert.equal(csvCell('=1+1'),'"\'=1+1"');
+const rows=[{client_name:'A',courier_name:'X',receipt_date:'2026-12-19',received:900,expected:900,status:'closed'},{client_name:'A',courier_name:'Y',receipt_date:'2026-12-19',received:1600,expected:1620,status:'awaiting_pod'},{client_name:'B',courier_name:'X',receipt_date:'2026-12-19',received:50,expected:50,status:'closed'}];
+assert.deepEqual(summarize(rows.slice(0,2)),{received:2500,expected:2520,open:0,pending:1,closed:1});
+const mail=dayEmail('2026-12-19','A',rows);assert.match(mail.body,/Total received: 2500 shipments/);assert.doesNotMatch(mail.body,/2550/);assert.match(mail.body,/X: 900/);assert.match(mail.body,/Y: 1600/);
+console.log('RTO core checks passed.');
