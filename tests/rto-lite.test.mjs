@@ -25,3 +25,6 @@ const {createPOD}=await import('../src/rto/pod.js');
 const pod=await createPOD({batch_no:4,client_name:'Gem & Pei',courier_name:'Delivery',receipt_date:'2026-12-21',representative:'Anil'},Array.from({length:6},(_,i)=>({awb:'TEST'+i,remark:i===0?'Other Brand':'Good'})),null);
 assert.equal(pod.type,'application/pdf');
 assert.match(await pod.slice(0,5).text(),/^%PDF-/);
+const {parseCSV}=await import('../src/rto/masters.js');
+assert.deepEqual(parseCSV('name,category\r\n"Gem, Pei","Apparel"\r\n"Quoted ""Brand""",Other'),[['name','category'],['Gem, Pei','Apparel'],['Quoted "Brand"','Other']]);
+assert.throws(()=>parseCSV('"unclosed'),/unclosed/);

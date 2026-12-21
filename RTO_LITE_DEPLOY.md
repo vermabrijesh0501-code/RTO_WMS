@@ -24,3 +24,6 @@ This branch intentionally replaces only the browser entry point, not the old sou
 
 ### Handover update
 For an existing or fresh RTO Lite setup, apply `supabase/rto_handover_update.sql` after the base installer (`supabase/rto_lite.sql`). The expected field remains only for backward compatibility; the application no longer asks for or reports it. Shipment status edits are authorized for approved staff while a batch is open and recorded in a private history table. Signed or locked batches remain immutable.
+
+### Expanded master data
+Apply `supabase/rto_master_update.sql` after the handover update. It adds master codes, categories, contact, CC, hold status, SKU and warehouse reference records, fixed condition management, and approved existing Supabase Auth user role management. It preserves historical batch references; "Deactivate" is a soft status change. New login credentials must be created/invited in Supabase Auth first. Dashboard, RTO and Reports are available to operators; master management is restricted to approved admins. SKU and warehouse are reference catalogs while the receiving flow stays single-facility.

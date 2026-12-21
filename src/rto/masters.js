@@ -1,0 +1,73 @@
+import {esc,csvCell} from './core.js';
+const tabs=[
+ ['client','♧','Client / Brand Master'],['courier','▱','Courier Master'],['user','♢','User Master & Access Control'],['sku','◇','SKU / Item Master'],['warehouse','▣','Warehouse Master'],['condition','☷','Return Conditions'],['notification','✉','Notification Master']
+];
+const quick=['Bella Vita Organic','Nykaa E-Retail','Honasa (Mamaearth)','Imagine Marketing (boAt)','SUGAR Cosmetics','Wow Skin Science','Minimalist (Be Minimalist)','Plum Goodness','Snitch Menswear','Noise Electronics','Fire-Boltt','The Man Company'];
+const statusOf=r=>r.active?'Active':r.on_hold?'On Hold':'Inactive';
+const statusOptions=['Active','On Hold','Inactive'];
+const roleLabel=r=>r==='admin'?'Super Admin':'RTO Operator';
+const access=r=>r==='admin'?'Dashboard · RTO · Reports · Masters':'Dashboard · RTO · Reports';
+const fields={
+ client:[['code','Client code'],['name','Brand name'],['category','Category'],['email','Email (TO)'],['contact','Phone / Contact']],
+ courier:[['code','Courier code'],['name','Courier name'],['category','Service / Category'],['email','Email'],['contact','Phone / Contact']],
+ sku:[['code','SKU code'],['name','Item name'],['category','Category / Client'],['contact','Reference / Barcode']],
+ warehouse:[['code','Warehouse code'],['name','Warehouse name'],['category','Location'],['contact','Address / Contact']],
+ condition:[['code','Condition code'],['name','Condition'],['category','Classification']],
+ notification:[['name','Client / Brand'],['email','TO email(s)'],['cc','CC email(s)']],
+ user:[['display_name','Name'],['email','Login email'],['role','Role']]
+};
+function mailList(value){if(!value)return '';const items=value.split(/[,;]/).map(s=>s.trim()).filter(Boolean);if(items.some(s=>!/^[-+.\w]+@[-.\w]+\.[a-zA-Z]{2,}$/.test(s)))throw Error('Enter valid email addresses separated by comma.');return items.join(', ');}
+export function parseCSV(text){
+ const data=[];let row=[],field='',quoted=false;
+ for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){field+='"';i++;}else quoted=!quoted;}else if(c===','&&!quoted){row.push(field);field='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field);if(row.some(v=>v.trim()))data.push(row);row=[];field='';}else field+=c;}
+ if(quoted)throw Error('CSV contains an unclosed quote.');row.push(field);if(row.some(v=>v.trim()))data.push(row);return data;
+}
+export async function renderMasters({container,sb,rpc,note,download,loadMasters,initial='client',busy}){
+ let type=initial,filter='All',search='',rows=[],members=[];
+ container.innerHTML='<div class="master-screen"><div class="sectionhead"><div><h1>Master Data Management &amp; RBAC Access Control</h1><p class="muted">Configure clients, couriers, user roles, SKUs, warehouse facilities, return conditions and notifications.</p></div><div class="master-actions"><button data-export>↓ Export CSV</button><button data-import>↑ Import Data</button><button class="primary" data-add>+ Add New</button></div></div><div class="master-tabs" role="tablist"></div><section class="panel master-search"><input data-search aria-label="Search master" placeholder="Search master…"><div class="master-status" aria-label="Filter by status"></div></section><div data-quick></div><section class="panel master-table-wrap"><div data-table>Loading master data…</div></section><input type="file" accept=".csv,text/csv" data-file hidden></div>';
+ const screen=container.firstElementChild, q=s=>screen.querySelector(s), alive=()=>screen.isConnected;
+ async function load(){const all=[];for(let i=0;;i+=500){const m=await sb.from('rto_lite_masters').select('*').order('name').order('id').range(i,i+499);if(m.error)throw Error(m.error.message);all.push(...m.data);if(m.data.length<500)break;}rows=all;members=await rpc('list_members',{})||[];if(alive())draw();}
+ const dataset=()=>type==='user'?members:rows.filter(r=>r.kind===(type==='notification'?'client':type));
+ const visible=()=>dataset().filter(r=>(filter==='All'||statusOf(r)===filter)&&Object.values(r).some(v=>String(v??'').toLowerCase().includes(search.toLowerCase())));
+ const name=()=>tabs.find(r=>r[0]===type)[2];
+ function draw(){
+  q('.master-tabs').innerHTML=tabs.map(([id,icon,label],i)=>`<button role="tab" aria-selected="${id===type}" data-tab="${id}" class="${id===type?'active':''}">${icon} &nbsp; ${i+1}. ${label} <span>${(id==='user'?members:rows.filter(r=>r.kind===(id==='notification'?'client':id))).length}</span></button>`).join('');
+  q('.master-tabs').querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>{type=btn.dataset.tab;search='';q('[data-search]').value='';filter='All';draw();});
+  q('[data-search]').placeholder='Search in '+name()+'…';
+  q('[data-add]').textContent=type==='user'?'+ Approve User':'+ Add New '+name();
+  q('[data-add]').hidden=['condition','notification'].includes(type);q('[data-import]').hidden=type==='user';
+  q('.master-status').innerHTML='<span>Status:</span>'+['All',...statusOptions].map(s=>`<button class="${s===filter?'active':''}" data-status="${s}">${s}</button>`).join('');
+  q('.master-status').querySelectorAll('button').forEach(b=>b.onclick=()=>{filter=b.dataset.status;drawTable();q('.master-status').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));});
+  q('[data-quick]').innerHTML=type==='client'?`<section class="panel master-quick"><strong>✦ Quick Add Popular Brands &amp; Accounts</strong><div>${quick.map(n=>`<button data-quick-name="${esc(n)}">＋ ${esc(n)}</button>`).join('')}</div></section>`:type==='user'?'<p class="muted master-note">Approve existing Supabase Auth accounts. Roles control the modules available. Create or invite new login accounts in Supabase Auth first.</p>':type==='condition'?'<p class="muted master-note">Standard POD conditions. Enable or disable exceptions; Good remains active. Existing signed records stay unchanged.</p>':type==='warehouse'||type==='sku'?'<p class="muted master-note">Reference master. Current RTO receiving remains configured for Saidhara Warehouse.</p>':'';
+  q('[data-quick]').querySelectorAll('[data-quick-name]').forEach(b=>b.onclick=()=>edit({name:b.dataset.quickName}));
+  drawTable();
+ }
+ function drawTable(){
+  const data=visible(),cols=fields[type];q('[data-table]').innerHTML=`<table class="master-table"><thead><tr>${cols.map(([k,l])=>`<th>${esc(l)}</th>`).join('')}${type==='user'?'<th>Approved modules</th>':''}<th>Status</th><th>Actions</th></tr></thead><tbody>${data.map((r,i)=>`<tr>${cols.map(([k])=>`<td class="${k==='name'||k==='display_name'?'master-name':k==='code'?'master-code':''}">${esc(k==='role'?roleLabel(r[k]):r[k]||'—')}</td>`).join('')}${type==='user'?'<td>'+esc(access(r.role))+'</td>':''}<td><span class="master-badge ${statusOf(r).toLowerCase().replace(' ','-')}">${esc(statusOf(r))}</span></td><td><div class="master-row-actions"><button title="Put on hold / reactivate" data-hold="${i}">${r.active?'Ⅱ':'↻'}</button><button title="Edit" data-edit="${i}">✎</button><button title="Deactivate (preserves history)" data-off="${i}">⊘</button></div></td></tr>`).join('')||`<tr><td colspan="${cols.length+3}">No matching records.</td></tr>`}</tbody></table>`;
+  for(const [key,fn] of [['edit',r=>edit(r)],['hold',r=>changeStatus(r,r.active?'On Hold':'Active')],['off',r=>changeStatus(r,'Inactive')]])q('[data-table]').querySelectorAll('[data-'+key+']').forEach(b=>{if(type==='notification'&&key!=='edit'){b.hidden=true;return;}b.onclick=()=>fn(data[Number(b.dataset[key])]);});
+ }
+ function masterPayload(r){return {id:r.id||null,kind:type==='notification'?'client':r.kind||type,code:r.code||'',name:r.name||'',category:r.category||'',email:mailList(r.email||''),cc:mailList(r.cc||''),contact:r.contact||'',status:r.status||statusOf(r)};}
+ async function save(r){if(type==='user'){await rpc('manage_member',{p_user:r.user_id||null,p_email:r.email||'',p_name:r.display_name,p_role:r.role,p_status:r.status||statusOf(r)});}else await rpc('manage_masters',{p_rows:[masterPayload(r)]});await loadMasters();await load();}
+ async function changeStatus(r,status){if(!confirm('Set '+(r.name||r.display_name)+' to '+status+'? Existing records will be kept.'))return;await busy(async()=>{await save({...r,status});note('Master status saved.','ok');});}
+ function edit(r={}){
+  const dlg=document.createElement('dialog');dlg.className='panel master-dialog';
+  const isUser=type==='user',isExisting=!!(r.id||r.user_id),cols=fields[type],isCondition=type==='condition';
+  dlg.innerHTML=`<form><div class="sectionhead"><h2>${isExisting?'Edit':'Add'} ${esc(name())}</h2><button type="button" data-cancel>Close</button></div><div class="grid">${cols.map(([k,l])=>`<label>${esc(l)}${k==='role'?'<select name="role"><option value="operator">RTO Operator</option><option value="admin">Super Admin</option></select>':`<input name="${k}" maxlength="${k==='email'||k==='cc'?500:200}" value="${esc(r[k]||'')}" ${['name','display_name'].includes(k)||(isUser&&k==='email')?'required':''} ${(isUser&&isExisting&&k==='email')||((isCondition||type==='notification')&&k==='name')?'readonly':''}>`}</label>`).join('')}<label>Status<select name="status">${statusOptions.map(s=>`<option>${s}</option>`).join('')}</select></label></div>${isUser?'<p class="muted" data-access></p>':''}<p role="alert" class="error" data-error></p><div class="actions"><button class="primary" type="submit">Save changes</button></div></form>`;
+  document.body.append(dlg);const form=dlg.querySelector('form');form.elements.status.value=isExisting?statusOf(r):'Active';if(type==='notification')form.elements.status.closest('label').hidden=true;
+  if(isUser){form.elements.role.value=r.role||'operator';const update=()=>dlg.querySelector('[data-access]').textContent='Approved modules: '+access(form.elements.role.value);form.elements.role.onchange=update;update();}
+  dlg.querySelector('[data-cancel]').onclick=()=>dlg.close();dlg.onclose=()=>dlg.remove();
+  form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('[type=submit]');btn.disabled=true;try{await busy(async()=>{await save({...r,...Object.fromEntries(new FormData(form))});note('Master saved to cloud.','ok');dlg.close();},true);}catch(err){dlg.querySelector('[data-error]').textContent=err.message;}finally{btn.disabled=false;}};
+  dlg.showModal();
+ }
+ q('[data-add]').onclick=()=>edit();q('[data-search]').oninput=e=>{search=e.target.value;drawTable();};
+ q('[data-export]').onclick=()=>{const keys=[...fields[type].map(([k])=>k),'status'];const csv=[keys,...visible().map(r=>keys.map(k=>k==='status'?statusOf(r):r[k]||''))].map(r=>r.map(csvCell).join(',')).join('\r\n');download(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}),type+'-master.csv');};
+ q('[data-import]').onclick=()=>q('[data-file]').click();
+ q('[data-file]').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{
+  const data=parseCSV((await f.text()).replace(/^\ufeff/,''));if(data.length<2)throw Error('CSV must contain a header and data. Export this master to get the format.');
+  const header=data.shift().map(v=>v.trim().toLowerCase().replace(/\s+/g,'_'));if(!header.includes('name'))throw Error('CSV needs the name column. Use Export CSV for the template.');if(data.length>1000)throw Error('Maximum 1000 rows per import.');
+  const payload=data.map(row=>{const raw=Object.fromEntries(header.map((h,i)=>[h,row[i]||'']));const existing=dataset().find(r=>raw.code&&r.code.toLowerCase()===raw.code.toLowerCase()||r.name.toLowerCase()===raw.name.toLowerCase());if(['notification','condition'].includes(type)&&!existing)throw Error('Unknown record: '+raw.name);return masterPayload({...existing,...raw,status:type==='notification'?statusOf(existing):raw.status||(existing?statusOf(existing):'Active')});});
+  if(!confirm('Import '+payload.length+' records into '+name()+'? Matching codes or names will be updated.'))return;
+  await busy(async()=>{await rpc('manage_masters',{p_rows:payload});await loadMasters();await load();note('CSV import completed.','ok');});
+ }catch(err){note(err.message,'error');}};
+ try{await load();}catch(e){if(alive())q('[data-table]').textContent=e.message;}
+}
