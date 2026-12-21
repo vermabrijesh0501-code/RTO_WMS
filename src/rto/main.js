@@ -3,8 +3,9 @@ import {remarks,normalizeAWB,istDate,formatBatch,statusLabel,esc,csvCell,summari
 import {createPOD} from './pod.js';
 import './style.css';
 const root=document.querySelector('#root');
-const url=String(import.meta.env.VITE_SUPABASE_URL||'').trim().replace(/\/rest\/v1\/?$/,'').replace(/\/$/,'');
-const key=String(import.meta.env.VITE_SUPABASE_ANON_KEY||'').trim();
+// Dedicated project: do not pick up stale Cloudflare environment variables from the legacy app.
+const url='https://eedwyalkdzodoualfjlq.supabase.co';
+const key="sb_publishable_Fp7G-ZBjjjIIEwv5icuFIg_C41Z71uD";
 const sb=url&&key&&!url.includes('your-project')?createClient(url,key):null;
 let session,member,masters=[],mode='scan',day=istDate(),active=null,timer,channel,inFlight=false,refreshing=false,epoch=0,lastRows=[],reportRows=[],loginGeneration=0,podBusy=false;
 const $=id=>document.getElementById(id);
