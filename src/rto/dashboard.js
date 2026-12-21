@@ -16,6 +16,7 @@ export function dashboardStats(batches,scans,clients){
  for(const b of batches){const a=accounts.get(b.client_id)||{id:b.client_id,name:b.client_name,received:0,batches:0};a.received+=b.received;a.batches++;accounts.set(b.client_id,a);}
  const hourFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',hourCycle:'h23'});
  for(const r of scans){counts[remarks.includes(r.remark)?r.remark:'Others']++;const h=Number(hourFormat.format(new Date(r.scanned_at)));hours[h]++;}
+ const couriers=new Map();for(const b of batches){const id=b.courier_id||b.courier_name;const c=couriers.get(id)||{name:b.courier_name,received:0,batches:0};c.received+=b.received;c.batches++;couriers.set(id,c);}
  const received=batches.reduce((n,b)=>n+b.received,0);
- return {counts,hours,accounts:[...accounts.values()].sort((a,b)=>b.received-a.received||a.name.localeCompare(b.name)),received,goodPct:scans.length?Math.round(counts.Good/scans.length*100):null};
+ return {counts,hours,couriers:[...couriers.values()].sort((a,b)=>b.received-a.received||a.name.localeCompare(b.name)),accounts:[...accounts.values()].sort((a,b)=>b.received-a.received||a.name.localeCompare(b.name)),received,goodPct:scans.length?Math.round(counts.Good/scans.length*100):null};
 }

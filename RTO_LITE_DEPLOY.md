@@ -21,4 +21,6 @@ This branch intentionally replaces only the browser entry point, not the old sou
 - Receipt date is IST batch creation date; keep a new batch for receipts on a new day. Report export includes all rows when exported individually. Daily mail is a downloadable MIME `.eml` with actual signed PDF attachments, for manual review/send in a compatible email client. Large attachments over 18 MB require manual individual downloads. Direct/automatic sending needs a separately configured approved mail integration.
 - New Supabase Auth accounts must be approved for this dedicated project. This branch requires an explicit new member authorization and cloud configuration; it does not fall back to local/demo login.
 - 2026-12-21: database migration, four RLS-enabled tables, security advisors, 2,500 sequential simulated AWBs using three operator identities, duplicate/retry/freeze/unauthorized rejection, local Vite production build, and 2,500-row PDF generation have passed. SQL test data was rolled back. True simultaneous device and live signed-POD testing plus Cloudflare deployment remain required.
-RTO Lite Production Release
+
+### Handover update
+For an existing or fresh RTO Lite setup, apply `supabase/rto_handover_update.sql` after the base installer (`supabase/rto_lite.sql`). The expected field remains only for backward compatibility; the application no longer asks for or reports it. Shipment status edits are authorized for approved staff while a batch is open and recorded in a private history table. Signed or locked batches remain immutable.
