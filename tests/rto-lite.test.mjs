@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { normalizeAWB, istDate, formatBatch, csvCell, summarize, dayEmail } from '../src/rto/core.js';
+import {dateRange,dashboardStats} from '../src/rto/dashboard.js';
 assert.equal(normalizeAWB(' 00abc '),'00ABC');
 assert.equal(istDate(new Date('2026-12-18T19:30:00Z')),'2026-12-19');
 assert.equal(formatBatch({batch_no:17}),'RTO-000017');
@@ -8,3 +9,9 @@ const rows=[{client_name:'A',courier_name:'X',receipt_date:'2026-12-19',received
 assert.deepEqual(summarize(rows.slice(0,2)),{received:2500,expected:2520,open:0,pending:1,closed:1});
 const mail=dayEmail('2026-12-19','A',rows);assert.match(mail.body,/Total received: 2500 shipments/);assert.doesNotMatch(mail.body,/2550/);assert.match(mail.body,/X: 900/);assert.match(mail.body,/Y: 1600/);
 console.log('RTO core checks passed.');
+assert.deepEqual(dateRange('yesterday','2026-01-01'),{start:'2025-12-31',end:'2025-12-31'});
+assert.deepEqual(dateRange('last7','2026-12-21'),{start:'2026-12-15',end:'2026-12-21'});
+assert.deepEqual(dateRange('custom','2026-12-21','2026-12-01','2026-12-15'),{start:'2026-12-01',end:'2026-12-15'});
+assert.deepEqual(dateRange('all','2026-12-21'),{start:null,end:null});
+const stats=dashboardStats([{client_id:'a',client_name:'A',received:2}],[{remark:'Good',scanned_at:'2026-12-20T19:00:00Z'},{remark:'Damage',scanned_at:'2026-12-21T06:30:00Z'}],[{id:'a',name:'A'},{id:'b',name:'B'}]);
+assert.equal(stats.received,2);assert.equal(stats.goodPct,50);assert.equal(stats.hours[0],1);assert.equal(stats.hours[12],1);assert.equal(stats.accounts[1].received,0);
