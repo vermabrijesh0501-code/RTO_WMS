@@ -28,3 +28,26 @@ assert.match(await pod.slice(0,5).text(),/^%PDF-/);
 const {parseCSV}=await import('../src/rto/masters.js');
 assert.deepEqual(parseCSV('name,category\r\n"Gem, Pei","Apparel"\r\n"Quoted ""Brand""",Other'),[['name','category'],['Gem, Pei','Apparel'],['Quoted "Brand"','Other']]);
 assert.throws(()=>parseCSV('"unclosed'),/unclosed/);
+
+// User admin endpoint: no real user or password is created by these mocked tests.
+const {makeHandler}=await import('../supabase/functions/rto-user-admin/handler.mjs');
+const fakeId='12345678-1234-1234-1234-123456789012';let createCalls=0,approveCalls=0,resetCalls=0;
+const handler=makeHandler({
+ authorize:async t=>t==='admin'?{admin:true}:t==='operator'?{admin:false}:null,
+ createAuthUser:async()=>{createCalls++;return {id:fakeId};},
+ approve:async()=>{approveCalls++;return {id:fakeId};},
+ findMember:async()=>({role:'operator'}),
+ resetPassword:async()=>{resetCalls++;return {};}
+});
+const request=(token,body,origin='https://rto-wms.pages.dev')=>new Request('https://example.invalid',{method:'POST',headers:{Authorization:'Bearer '+token,Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)});
+const createBody={action:'create',name:'Mock employee',email:'example@example.invalid',password:'not-a-real-password-123',role:'operator',status:'Active'};
+assert.equal((await handler(request('bad',createBody))).status,401);
+assert.equal((await handler(request('operator',createBody))).status,403);
+assert.equal((await handler(request('admin',createBody,'https://other.invalid'))).status,403);
+assert.equal((await handler(request('admin',{...createBody,password:'short'}))).status,400);
+assert.equal(createCalls,0);
+assert.equal((await handler(request('admin',createBody))).status,201);
+assert.equal(createCalls,1);assert.equal(approveCalls,1);
+assert.equal((await handler(request('operator',{action:'reset',user_id:fakeId,password:createBody.password}))).status,403);
+assert.equal((await handler(request('admin',{action:'reset',user_id:fakeId,password:createBody.password}))).status,200);
+assert.equal(resetCalls,1);
