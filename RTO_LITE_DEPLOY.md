@@ -33,3 +33,6 @@ Deploy `supabase/functions/rto-user-admin` (entrypoint `index.ts`, plus `handler
 
 ## Three roles and printed POD update
 Apply `supabase/rto_roles_print_update.sql` after the master migration; then redeploy the user-admin Edge Function and Cloudflare build. Existing `admin` members are Super Admins; `warehouse_admin` is Admin (all non-user masters), and `operator` has receiving and reports without master management. Only Super Admin can manage login IDs. Any approved role may delete an incorrect scan while the batch is open; delete preserves the audit record and updates the confirmed count atomically. Once locked, print the unsigned POD, collect both handwritten signatures, upload the signed PDF and close. Previously closed PODs remain available.
+
+## Offline signature update
+Apply `supabase/rto_unsigned_pod_update.sql` after the roles update. New batch closure automatically stores the generated POD PDF with mode `unsigned`; operators do not upload signed files or confirm signatures. Print and collect signatures outside the application. Previously uploaded signed copies remain available; reports and email attachments distinguish new PDF reports from historical signed files.
