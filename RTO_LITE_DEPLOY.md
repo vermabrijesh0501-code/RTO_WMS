@@ -36,3 +36,6 @@ Apply `supabase/rto_roles_print_update.sql` after the master migration; then red
 
 ## Offline signature update
 Apply `supabase/rto_unsigned_pod_update.sql` after the roles update. New batch closure automatically stores the generated POD PDF with mode `unsigned`; operators do not upload signed files or confirm signatures. Print and collect signatures outside the application. Previously uploaded signed copies remain available; reports and email attachments distinguish new PDF reports from historical signed files.
+
+## Batch management and dock update
+Apply `supabase/rto_batch_admin_dock_update.sql` after the unsigned POD migration. Only Super Admin can re-open a locked/closed batch or soft-delete a batch with a reason. The prior batch metadata and POD reference are retained in private audit history; deleted batches and their scans are excluded from normal reads, and re-open requires a fresh POD when closing. New batches require Dock No.; historical batches retain blank Dock No. Latest five scans remain accessible above the full paginated list.

@@ -30,7 +30,7 @@ export async function createPOD(batch,rows){
  const labels=['Physically Received','Damage Count','Open Box','Other Brand'],gap=2,cw=(w-3*gap)/4;
  labels.forEach((label,i)=>{const x=m+i*(cw+gap),warn=i===1;box(x,y,cw,14,warn?'#fffbeb':gray,warn?'#b45309':border);font(8,'bold',warn?'#b45309':navy);pdf.text(label,x+cw/2,y+4.5,{align:'center'});font(13,'bold',warn?'#b45309':navy);pdf.text(String(counts[i]),x+cw/2,y+10.8,{align:'center'});});y+=17;
  title('1. Shipment & Handover Details');
- const detailRows=[['Document Ref',formatBatch(batch),'Handover Date',date,'Facility',facility],['Client Name',batch.client_name,'Courier Partner',batch.courier_name,'Courier Rep.',rep]];
+ const detailRows=[['Document Ref',formatBatch(batch),'Handover Date',date,'Facility',facility+(batch.dock_no?'\nDock No.: '+batch.dock_no:'')],['Client Name',batch.client_name,'Courier Partner',batch.courier_name,'Courier Rep.',rep]];
  const widths=[29,32,30,29,23,39];
  detailRows.forEach(row=>{const cells=row.map((v,i)=>{font(8,i%2?'normal':'bold');return lines(v,widths[i]-5);});const h=Math.max(8,Math.max(...cells.map(c=>c.length))*3.5+3);let x=m;cells.forEach((c,i)=>{box(x,y,widths[i],h,i%2?'#ffffff':gray);font(8,i%2?'normal':'bold',i%2?dark:navy);pdf.text(c,x+2.5,y+4.3);x+=widths[i];});y+=h;});y+=3;
  title('2. Received AWB List');tableHeader();
