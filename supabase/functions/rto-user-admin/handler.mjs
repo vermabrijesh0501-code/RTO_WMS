@@ -22,7 +22,7 @@ export function makeHandler({authorize,createAuthUser,approve,findMember,resetPa
    if(!body||typeof body!=='object')return reply(400,{error:'Invalid request.'});
    if(body.action==='create'){
     const name=typeof body.name==='string'?body.name.trim():'',email=typeof body.email==='string'?body.email.trim().toLowerCase():'';
-    if(!name||name.length>120||!validEmail(email)||!validPassword(body.password)||!['admin','operator'].includes(body.role)||!['Active','On Hold','Inactive'].includes(body.status))return reply(400,{error:'Enter a valid name, email, role, status and password (12–72 bytes).'});
+    if(!name||name.length>120||!validEmail(email)||!validPassword(body.password)||!['admin','warehouse_admin','operator'].includes(body.role)||!['Active','On Hold','Inactive'].includes(body.status))return reply(400,{error:'Enter a valid name, email, role, status and password (12–72 bytes).'});
     const result=await createAuthUser(email,body.password);
     if(result.error){const code=result.error.code||'';return reply(code==='email_exists'||code==='user_already_exists'?409:400,{error:code==='email_exists'||code==='user_already_exists'?'This email already has a login. Use Approve existing login or edit its existing User Master row.':'Login could not be created. Check the email and password requirements.'});}
     const id=result.id;
@@ -35,7 +35,7 @@ export function makeHandler({authorize,createAuthUser,approve,findMember,resetPa
    if(body.action==='reset'){
     if(!validUuid(body.user_id)||!validPassword(body.password))return reply(400,{error:'Select a user and enter a password of 12–72 bytes.'});
     const target=await findMember(caller,body.user_id);
-    if(!target||target.role!=='operator')return reply(403,{error:'Only RTO Operator passwords can be reset here. Admins change their own password.'});
+    if(!target||!['operator','warehouse_admin'].includes(target.role))return reply(403,{error:'Only Admin and RTO Operator passwords can be reset here. Super Admins change their own password.'});
     const result=await resetPassword(body.user_id,body.password);
     if(result.error)return reply(400,{error:'Password reset failed. Check password requirements.'});
     return reply(200,{ok:true});

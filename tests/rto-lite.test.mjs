@@ -51,3 +51,5 @@ assert.equal(createCalls,1);assert.equal(approveCalls,1);
 assert.equal((await handler(request('operator',{action:'reset',user_id:fakeId,password:createBody.password}))).status,403);
 assert.equal((await handler(request('admin',{action:'reset',user_id:fakeId,password:createBody.password}))).status,200);
 assert.equal(resetCalls,1);
+assert.equal((await handler(request('admin',{...createBody,role:'warehouse_admin'}))).status,201);
+assert.equal((await handler(request('admin',{...createBody,role:'unknown'}))).status,400);
