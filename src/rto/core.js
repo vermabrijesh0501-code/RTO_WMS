@@ -12,7 +12,7 @@ export const dockNumbers=['4','5','7','8','9','10'];
 export const normalizeVehicle=v=>String(v??'').trim().toUpperCase().replace(/[\s-]/g,'');
 export function validVehicle(v){
  const raw=String(v??'').trim();
- return raw===''||(/^[A-Za-z0-9\s-]+$/.test(raw)&&/^[A-Z]{2}[0-9]{2}[A-Z]{2}[0-9]{4}$/.test(normalizeVehicle(raw)));
+ return raw===''||(/^[A-Za-z0-9\s-]+$/.test(raw)&&/^[A-Z]{2}[0-9]{2}[A-Z]{1,2}[0-9]{4}$/.test(normalizeVehicle(raw)));
 }
 
 export function latestCourierVehicle(batches,courierId,date){
