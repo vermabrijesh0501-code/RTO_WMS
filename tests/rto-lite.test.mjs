@@ -136,7 +136,7 @@ console.log('10,000 AWB Excel workbook, isolated per-client drafts and verified 
 
 // Activity permissions: preserve old role defaults and distinguish explicit empty access.
 const {activityKeys,defaultAccess,hasActivity,validateAccess}=await import('../src/rto/access.js');
-assert.equal(activityKeys.length,13);
+assert.equal(activityKeys.length,14);
 assert.equal(hasActivity({role:'operator',active:true},'scan_awb'),true);
 assert.equal(hasActivity({role:'operator',active:true},'masters'),false);
 assert.equal(hasActivity({role:'warehouse_admin',active:true},'client_mail'),true);
@@ -148,3 +148,10 @@ assert.equal(validateAccess(['client_mail'])!=='',true);
 assert.equal(validateAccess(['rto_view','scan_awb']),'');
 assert.equal(validateAccess(defaultAccess('warehouse_admin')),'');
 console.log('Activity permissions and module dependency checks passed.');
+
+assert.equal(hasActivity({role:'warehouse_admin',active:true},'delete_batch'),true);
+assert.equal(hasActivity({role:'warehouse_admin',active:true,activity_access:['rto_view']},'delete_batch'),false);
+assert.equal(hasActivity({role:'warehouse_admin',active:true,activity_access:['rto_view','delete_batch']},'delete_batch'),true);
+assert.equal(hasActivity({role:'operator',active:true,activity_access:['rto_view','delete_batch']},'delete_batch'),false);
+assert.equal(validateAccess(['delete_batch'])!=='',true);
+console.log('Admin batch deletion checkbox checks passed.');

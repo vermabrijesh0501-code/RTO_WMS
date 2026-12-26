@@ -1,4 +1,4 @@
-import {activityGroups,defaultAccess,validateAccess} from './access.js';
+import {activityGroups,defaultAccess,validateAccess,activityAllowedForRole} from './access.js';
 import {esc,csvCell} from './core.js';
 const tabs=[
  ['client','♧','Client / Brand Master'],['courier','▱','Courier Master'],['user','♢','User Master & Access Control'],['sku','◇','SKU / Item Master'],['warehouse','▣','Warehouse Master'],['condition','☷','Return Conditions'],['notification','✉','Notification Master']
@@ -63,12 +63,17 @@ export async function renderMasters({container,sb,rpc,note,download,loadMasters,
  function activityDialog(r){
   if(r.role==='admin')return;
   const dlg=document.createElement('dialog');dlg.className='panel master-dialog activity-dialog';
-  const selected=r.activity_access??defaultAccess(r.role);
-  dlg.innerHTML=`<form><div class="sectionhead"><h2>Activity Access Master</h2><button type="button" data-cancel>Close</button></div><p class="muted">${esc(r.display_name)} · ${esc(r.email)} · ${roleLabel(r.role)}</p><label class="master-check"><input type="checkbox" name="inherit" ${r.activity_access===null?'checked':''}> Use role defaults</label><div class="activity-groups">${activityGroups.map(([group,items])=>`<fieldset><legend>${esc(group)}</legend>${items.map(([key,label])=>`<label class="master-check"><input type="checkbox" name="activity" value="${key}" ${selected.includes(key)?'checked':''}> ${esc(label)}</label>`).join('')}</fieldset>`).join('')}</div><p class="muted">Only Super Admin can manage users, delete batches, re-open closed batches and configure scheduled mail. Reports and RTO share shipment viewing data. Role defaults can be restored at any time.</p><p class="error" role="alert" data-error></p><div class="actions"><button class="primary" type="submit">Save access</button></div></form>`;
+  const selected=(r.activity_access??defaultAccess(r.role)).filter(key=>activityAllowedForRole(r.role,key));
+  dlg.innerHTML=`<form><div class="sectionhead"><h2>Activity Access Master</h2><button type="button" data-cancel>Close</button></div><p class="muted">${esc(r.display_name)} · ${esc(r.email)} · ${roleLabel(r.role)}</p><div class="actions"><button type="button" data-all>Select all</button><button type="button" data-none>Clear all</button><button type="button" data-defaults>Restore role defaults</button></div><p class="muted" data-mode>${r.activity_access===null?'Role defaults — change any checkbox to customize.':'Custom access'}</p><div class="activity-groups">${activityGroups.map(([group,items])=>`<fieldset><legend>${esc(group)}</legend>${items.map(([key,label])=>`<label class="master-check"><input type="checkbox" name="activity" value="${key}" ${selected.includes(key)?'checked':''} ${activityAllowedForRole(r.role,key)?'':'disabled'}> ${esc(label)}</label>`).join('')}</fieldset>`).join('')}</div><p class="muted">Only Super Admin can manage users, re-open closed batches and configure scheduled mail. Batch deletion can be assigned to Admin only. Reports and RTO share shipment viewing data.</p><p class="error" role="alert" data-error></p><div class="actions"><button class="primary" type="submit">Save access</button></div></form>`;
   document.body.append(dlg);dlg.onclose=()=>dlg.remove();dlg.querySelector('[data-cancel]').onclick=()=>dlg.close();
-  const form=dlg.querySelector('form'),boxes=[...form.querySelectorAll('[name=activity]')],inherit=form.elements.inherit;
-  const sync=()=>{for(const box of boxes){box.disabled=inherit.checked;if(inherit.checked)box.checked=defaultAccess(r.role).includes(box.value);}};inherit.onchange=sync;sync();
-  form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('[type=submit]'),error=dlg.querySelector('[data-error]'),keys=boxes.filter(b=>b.checked).map(b=>b.value);error.textContent=inherit.checked?'':validateAccess(keys);if(error.textContent)return;btn.disabled=true;try{await busy(async()=>{await rpc('set_activity_access',{p_user:r.user_id,p_access:inherit.checked?null:keys});await load();dlg.close();note('Activity access saved. User should refresh or sign in again.','ok');},true);}catch(e){error.textContent=e.message;}finally{btn.disabled=false;}};
+  const form=dlg.querySelector('form'),boxes=[...form.querySelectorAll('[name=activity]')];let inherit=r.activity_access===null;const mode=dlg.querySelector('[data-mode]');
+  const customize=()=>{inherit=false;mode.textContent='Custom access';};
+  const setBoxes=keys=>{for(const box of boxes)box.checked=!box.disabled&&keys.includes(box.value);};
+  for(const box of boxes)box.onchange=()=>{customize();};
+  dlg.querySelector('[data-all]').onclick=()=>{setBoxes(boxes.map(b=>b.value));customize();};
+  dlg.querySelector('[data-none]').onclick=()=>{setBoxes([]);customize();};
+  dlg.querySelector('[data-defaults]').onclick=()=>{setBoxes(defaultAccess(r.role));inherit=true;mode.textContent='Role defaults — change any checkbox to customize.';};
+  form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('[type=submit]'),error=dlg.querySelector('[data-error]'),keys=boxes.filter(b=>b.checked&&!b.disabled).map(b=>b.value);error.textContent=inherit?'':validateAccess(keys);if(error.textContent)return;btn.disabled=true;try{await busy(async()=>{await rpc('set_activity_access',{p_user:r.user_id,p_access:inherit?null:keys});await load();dlg.close();note('Activity access saved. User should refresh or sign in again.','ok');},true);}catch(e){error.textContent=e.message;}finally{btn.disabled=false;}};
   dlg.showModal();
  }
  function resetDialog(r){
