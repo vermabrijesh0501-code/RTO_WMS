@@ -10,8 +10,9 @@ import './branding.css';
 import emizaLogo from './assets/emiza-wms.webp';
 import {dateRange,decodeDashboard} from './dashboard.js';
 import {makeSessionFetch} from './session-fetch.js';
-import {validClientId,emailAddresses,composeMime,loadGoogleIdentity,authorizeGmail,createGmailDraft,verifyGmailSender} from './gmail.js';
-import {mailPlan,reportWorkbook,senderAddress} from './mail-report.js';
+import {validClientId,emailAddresses,composeMime,loadGoogleIdentity} from './gmail.js';
+import {mailPlan,reportWorkbook,senderAddress,validateClientMail,clientMailContent} from './mail-report.js';
+import {showMailReview} from './mail-review.js';
 const allow=key=>hasActivity(member,key);
 const pages={dashboard:'dashboard',scan:'rto_view',reports:'reports',admin:'masters',users:'masters'};
 const hide=(id,allowed)=>{if($(id)&&!allowed)$(id).style.display='none';};
@@ -186,7 +187,7 @@ async function storePOD(b,file){const path=`${b.id}/${crypto.randomUUID()}.pdf`;
 async function podBlob(b){if(b.status!=='closed'||!b.pod_path)throw new Error('POD is not ready');return unwrap(await sb.storage.from('rto-lite-pod').download(b.pod_path));}
 async function downloadPOD(b){if(!allow('pod_download'))return;try{download(await podBlob(b),`${formatBatch(b)}-${b.pod_mode==='unsigned'?'POD':b.pod_mode?'signed':'POD'}.pdf`);}catch(e){note(e.message,'error');}}
 async function exportBatch(b){if(!allow('reports'))return;try{const rows=await getScans(b.id,true);const content=[['Batch','Client','Courier','Dock No.','Receipt date','AWB','Condition','Scanned by','Scan time'],...rows.map(r=>[formatBatch(b),b.client_name,b.courier_name,b.dock_no||'',b.receipt_date,r.awb,r.remark,r.operator_name,dateTime(r.scanned_at)])].map(row=>row.map(csvCell).join(',')).join('\r\n');download(new Blob(['\ufeff',content],{type:'text/csv;charset=utf-8'}),`${formatBatch(b)}-AWB.csv`);}catch(e){note(e.message,'error');}}
-function renderReports(){$('content').innerHTML=`<section class="panel"><div class="sectionhead"><h2>Daily RTO report</h2><button id="reloadReport">Refresh</button></div><div class="grid"><label>Receipt date (IST)<input id="reportDate" type="date" value="${istDate()}"></label><label>Client<select id="reportClient"><option value="">All clients</option>${masters.filter(m=>m.kind==='client').map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></label></div><div class="metrics"><div class="metric"><small>Received</small><strong id="reportReceived">—</strong></div><div class="metric"><small>Closed batches</small><strong id="reportClosed">—</strong></div><div class="metric"><small>Open / ready to close</small><strong id="reportPending">—</strong></div></div><div class="actions"><button id="csvReport">Download summary CSV</button><button id="detailReport">Download AWB report</button>${canEmail()?'<button id="gmailDraft" class="primary">Single Client Gmail</button><button id="bulkGmail" class="primary">Bulk Client Gmail</button><button id="emailDraft">Download email (.eml)</button>':''}${member.role==='admin'?'<button id="gmailSettings">Gmail Setup</button><button id="dailyMailSettings">10 PM Report Setup</button>':''}</div>${canEmail()?'<p class="sub" style="margin-top:8px">Email uses actual scans on the selected IST date, including open and closed batches. Each client gets a separate Excel workbook. Review and send drafts in Gmail.</p>':''}</section><section class="panel"><h3>Find AWB / Tracking ID</h3><form id="searchForm" class="scan-row"><input id="searchAWB" required placeholder="Enter exact AWB" maxlength="120"><button type="submit">Search</button></form><div id="searchResults"></div></section><section class="panel"><h3>Batch report</h3><div id="reportList">Loading…</div></section>`;reportRows=[];$('reportDate').onchange=()=>{epoch++;reportRows=[];drawReports();refresh();};$('reportClient').onchange=drawReports;$('reloadReport').onclick=refresh;$('csvReport').onclick=summaryCSV;$('detailReport').onclick=detailReport;if(canEmail()){$('emailDraft').onclick=()=>emailDraft('download');$('gmailDraft').onclick=()=>emailDraft('single');$('bulkGmail').onclick=()=>emailDraft('bulk');}if($('gmailSettings'))$('gmailSettings').onclick=gmailSettings;if($('dailyMailSettings'))$('dailyMailSettings').onclick=dailyMailSettings;$('searchForm').onsubmit=searchAWB;refresh();}
+function renderReports(){$('content').innerHTML=`<section class="panel"><div class="sectionhead"><h2>Daily RTO report</h2><button id="reloadReport">Refresh</button></div><div class="grid"><label>Receipt date (IST)<input id="reportDate" type="date" value="${istDate()}"></label><label>Client<select id="reportClient"><option value="">All clients</option>${masters.filter(m=>m.kind==='client').map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select></label></div><div class="metrics"><div class="metric"><small>Received</small><strong id="reportReceived">—</strong></div><div class="metric"><small>Closed batches</small><strong id="reportClosed">—</strong></div><div class="metric"><small>Open / ready to close</small><strong id="reportPending">—</strong></div></div><div class="actions"><button id="csvReport">Download summary CSV</button><button id="detailReport">Download AWB report</button>${canEmail()?'<button id="gmailDraft" class="primary">Single Client Gmail</button><button id="bulkGmail" class="primary">Bulk Client Gmail</button><button id="emailDraft">Download email (.eml)</button>':''}${member.role==='admin'?'<button id="gmailSettings">Gmail Setup</button><button id="dailyMailSettings">10 PM Report Setup</button>':''}</div>${canEmail()?'<p class="sub" style="margin-top:8px">Email uses actual scans on the selected IST date, including open and closed batches. Each client gets a separate Excel workbook. Review and send directly from this screen.</p>':''}</section><section class="panel"><h3>Find AWB / Tracking ID</h3><form id="searchForm" class="scan-row"><input id="searchAWB" required placeholder="Enter exact AWB" maxlength="120"><button type="submit">Search</button></form><div id="searchResults"></div></section><section class="panel"><h3>Batch report</h3><div id="reportList">Loading…</div></section>`;reportRows=[];$('reportDate').onchange=()=>{epoch++;reportRows=[];drawReports();refresh();};$('reportClient').onchange=drawReports;$('reloadReport').onclick=refresh;$('csvReport').onclick=summaryCSV;$('detailReport').onclick=detailReport;if(canEmail()){$('emailDraft').onclick=()=>emailDraft('download');$('gmailDraft').onclick=()=>emailDraft('single');$('bulkGmail').onclick=()=>emailDraft('bulk');}if($('gmailSettings'))$('gmailSettings').onclick=gmailSettings;if($('dailyMailSettings'))$('dailyMailSettings').onclick=dailyMailSettings;$('searchForm').onsubmit=searchAWB;refresh();}
 function filteredReport(){const c=$('reportClient').value;const d=$('reportDate').value;return reportRows.filter(b=>b.receipt_date===d&&(!c||b.client_id===c));}
 function drawReports(){if(!$('reportList'))return;const rows=filteredReport(),s=summarize(rows);$('reportReceived').textContent=s.received;$('reportClosed').textContent=s.closed;$('reportPending').textContent=s.pending+s.open;$('reportList').innerHTML=rows.length?rows.map(b=>`<div class="batch"><div><div class="batch-title">${formatBatch(b)} · ${esc(b.client_name)}</div><div class="sub">${esc(b.courier_name)} · Dock: ${esc(b.dock_no||'—')} · ${esc(b.receipt_date)}</div><span class="badge ${b.status}">${statusLabel(b.status)}</span></div><div><strong>${b.received} units</strong></div><div class="actions"><button data-csv="${b.id}">AWB CSV</button>${b.status==='closed'&&allow('pod_download')?`<button class="primary" data-pod="${b.id}">Download POD</button>`:''}</div></div>`).join(''):'<p class="muted">No batches found for this selection.</p>';$('reportList').querySelectorAll('[data-pod]').forEach(btn=>btn.onclick=()=>downloadPOD(rows.find(r=>r.id===btn.dataset.pod)));$('reportList').querySelectorAll('[data-csv]').forEach(btn=>btn.onclick=()=>exportBatch(rows.find(r=>r.id===btn.dataset.csv)));}
 async function freshReport(){const date=$('reportDate').value,client=$('reportClient').value;const rows=await getBatches(date);return rows.filter(b=>!client||b.client_id===client);}
@@ -208,7 +209,6 @@ async function emailDraft(mode='single'){
  const date=$('reportDate').value,clientId=$('reportClient').value;
  if(!date||(mode!=='bulk'&&!clientId)){note('Select a date and one client for single mail.','error');return;}
  podBusy=true;const btns=[$('emailDraft'),$('gmailDraft'),$('bulkGmail')];btns.forEach(b=>b.disabled=true);
- let dlg;
  try{
   const config=mode==='download'?null:await getGmailClientId();
   if(mode!=='download'&&!validClientId(config))throw Error('Super Admin must configure Gmail first.');
@@ -217,40 +217,13 @@ async function emailDraft(mode='single'){
   const plans=mailPlan(date,rows,masters,mode==='bulk'?null:[clientId]);
   if(!plans.length)throw Error('No confirmed scans for this date/client.');
   if(mode==='download'){
-   const p=plans[0];if(p.error&&(!p.to||!p.from))throw Error(p.error);
-   const mime=await composeMime({from:p.from,to:p.to,cc:p.cc,subject:p.subject,body:p.body,attachments:[{name:`SDH-RTO-${date}.xlsx`,blob:reportWorkbook(date,p.rows)}]});
+   const p=plans[0],fields=validateClientMail(p);
+   const mime=await composeMime({...fields,...clientMailContent(p),attachments:[{name:`SDH-RTO-${date}.xlsx`,blob:reportWorkbook(date,p.rows)}]});
    download(new Blob(['X-Unsent: 1\r\n',mime],{type:'message/rfc822'}),`SDH-RTO-${date}.eml`);note('Excel email draft downloaded.','ok');return;
   }
-  const oauth=await loadGoogleIdentity();
-  dlg=document.createElement('dialog');dlg.className='panel';dlg.style.maxWidth='min(960px,94vw)';
-  const senders=[...new Set(plans.filter(p=>!p.error).map(p=>p.from))];
-  dlg.innerHTML=`<h2>${mode==='bulk'?'Bulk client mail':'Single client mail'} · ${esc(date)}</h2><p class="sub">One Excel attachment per client, all confirmed scans on the selected date. Drafts only; review and send in Gmail.</p><label>From Gmail<select data-sender>${senders.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}</select></label><div class="tablewrap"><table><thead><tr><th>Include</th><th>Client</th><th>AWBs</th><th>From / To / CC</th><th>Result</th></tr></thead><tbody>${plans.map((p,i)=>`<tr><td><input type="checkbox" data-plan="${i}" ${p.error?'disabled':'checked'}></td><td>${esc(p.name)}</td><td>${p.rows.length}</td><td>${p.error?esc(p.error):`From: ${esc(p.from)}<br>To: ${esc(p.to)}<br>CC: ${esc(p.cc||'—')}`}</td><td data-result="${i}">${p.error?'Setup required':'Pending'}</td></tr>`).join('')}</tbody></table></div><p class="sub">For multiple From accounts, choose and authorize each sender separately.</p><div class="actions"><button class="primary" data-create ${senders.length?'':'disabled'}>Authorize & create selected drafts</button><button data-close>Done</button></div><p role="status"></p>`;
-  document.body.append(dlg);note('');
-  await new Promise(resolve=>{
-   const create=dlg.querySelector('[data-create]'),cancel=dlg.querySelector('[data-close]'),status=dlg.querySelector('[role=status]'),sender=dlg.querySelector('[data-sender]');
-   const checkboxes=[...dlg.querySelectorAll('[data-plan]')];let running=false;
-   const sync=()=>{for(const c of checkboxes){const p=plans[Number(c.dataset.plan)];c.disabled=!!p.error||!!p.done||p.from!==sender.value;c.checked=!c.disabled; }create.disabled=!checkboxes.some(c=>c.checked&&!c.disabled);};
-   sender.onchange=sync;sync();
-   dlg.addEventListener('close',resolve,{once:true});cancel.onclick=()=>dlg.close();dlg.addEventListener('cancel',e=>{if(running)e.preventDefault();});
-   create.onclick=async()=>{
-    const from=sender.value,chosen=checkboxes.filter(c=>c.checked&&!c.disabled).map(c=>Number(c.dataset.plan));
-    if(!chosen.length)return;
-    running=true;create.disabled=true;cancel.disabled=true;sender.disabled=true;checkboxes.forEach(c=>c.disabled=true);status.textContent='Waiting for Gmail authorization…';
-    try{
-     const token=await authorizeGmail(oauth,config,true,from);await verifyGmailSender(token,from);
-     let created=0;
-     for(const i of chosen){const p=plans[i],result=dlg.querySelector('[data-result="'+i+'"]');status.textContent='Creating '+p.name+'…';try{
-      const mime=await composeMime({from:p.from,to:p.to,cc:p.cc,subject:p.subject,body:p.body,attachments:[{name:`SDH-RTO-${date}.xlsx`,blob:reportWorkbook(date,p.rows)}]});
-      await createGmailDraft(mime,token);p.done=true;created++;result.textContent='Draft created';
-     }catch(err){p.error='Check Gmail Drafts before retrying';result.textContent=err.message;break;}}
-     status.textContent=created+' draft(s) created. Nothing sent automatically.';
-     if(!dlg.querySelector('[data-gmail-link]')){const link=document.createElement('a');link.dataset.gmailLink='';link.href='https://mail.google.com/mail/u/0/#drafts';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open Gmail Drafts (choose authorized account)';status.after(link);}
-    }catch(e){status.textContent=e.message;}
-    finally{running=false;cancel.disabled=false;sender.disabled=false;sync();}
-   };
-   dlg.showModal();
-  });
- }catch(e){note(e.message,'error');}finally{dlg?.remove();podBusy=false;btns.forEach(b=>b.disabled=false);}
+  const oauth=await loadGoogleIdentity();note('');
+  await showMailReview({date,plans,mode,oauth,config,download,canSend:async()=>!!session&&canEmail()&&await rpc('has_activity',{p_activity:'client_mail'})===true});
+ }catch(e){note(e.message,'error');}finally{podBusy=false;btns.forEach(b=>b.disabled=false);}
 }
 async function dailyMailSettings(){
  if(member?.role!=='admin'||inFlight||podBusy)return;

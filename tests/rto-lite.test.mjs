@@ -184,3 +184,27 @@ assert.match(scheduledMime,/multipart\/alternative; boundary="daily-report-test-
 assert.match(scheduledMime,/Content-Type: text\/html; charset=UTF-8/);
 assert.match(scheduledMime,/Content-Disposition: attachment; filename="report.xlsx"/);
 console.log('Bordered daily email, damage and open counts, escaping and Excel attachment MIME checks passed.');
+
+// Direct client email: all network calls are synthetic.
+const {clientMailContent,validateClientMail}=await import('../src/rto/mail-report.js');
+const {sendGmailMessage,GMAIL_SEND_SCOPE,EMAIL_SCOPE}=await import('../src/rto/gmail.js');
+const samplePlan={...plans[0],name:'Brand <script> A',intro:'Dear Team\n<script>alert(1)</script>',rows:[{remark:'Good'},{remark:'Damage'},{remark:'Open Box'}]};
+const content=clientMailContent(samplePlan);
+assert.equal(content.count,3);assert.equal(content.damage,1);assert.equal(content.open,1);
+assert.match(content.html,/border:1px solid/);assert.match(content.html,/Grand Total/);
+assert.doesNotMatch(content.html,/<script>|Courier/);assert.match(content.html,/&lt;script&gt;/);
+assert.throws(()=>validateClientMail({...samplePlan,to:'not-an-email'}));
+assert.throws(()=>validateClientMail({...samplePlan,subject:'Hello\nBcc: bad@example.invalid'}));
+const directMime=await composeMime({...validateClientMail(samplePlan),...content,attachments:[{name:'RTO.xlsx',blob:workbook}],boundary:'direct-test'});
+assert.match(directMime,/multipart\/alternative/);assert.match(directMime,/Content-Type: text\/html/);
+let directScope;
+const mockSendOAuth={initTokenClient:o=>{directScope=o.scope;return {requestAccessToken:()=>o.callback({access_token:'synthetic-token'})};},hasGrantedAllScopes:()=>true};
+assert.equal(await authorizeGmail(mockSendOAuth,'123456789-test.apps.googleusercontent.com',true,'sender@example.invalid',GMAIL_SEND_SCOPE),'synthetic-token');
+assert.equal(directScope,GMAIL_SEND_SCOPE+' '+EMAIL_SCOPE);
+assert.equal(await sendGmailMessage(directMime,'synthetic-token',async(url,init)=>{
+ assert.equal(url,'https://gmail.googleapis.com/gmail/v1/users/me/messages/send');assert.equal(init.method,'POST');
+ assert.equal(JSON.parse(init.body).raw,gmailRaw(directMime));return new Response(JSON.stringify({id:'fake-sent-id'}));
+}),'fake-sent-id');
+await assert.rejects(sendGmailMessage(directMime,'synthetic-token',async()=>new Response('',{status:403})),e=>e.sendUnknown===false);
+await assert.rejects(sendGmailMessage(directMime,'synthetic-token',async()=>new Response('',{status:500})),e=>e.sendUnknown===true);
+console.log('Client bordered preview, safe edits, send-only scope, direct Gmail API and ambiguous-send checks passed (mocked).');

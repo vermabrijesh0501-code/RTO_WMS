@@ -1,5 +1,5 @@
 import {zipSync,strToU8} from 'fflate';
-import {formatBatch,statusLabel} from './core.js';
+import {formatBatch,statusLabel,esc} from './core.js';
 import {emailAddresses} from './gmail.js';
 export const XLSX_TYPE='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const timeFmt=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'short',timeStyle:'medium'});
@@ -35,9 +35,30 @@ export function mailPlan(date,rows,masters,selected=null){
  const byClient=new Map();for(const r of rows){if(!byClient.has(r.client_id))byClient.set(r.client_id,[]);byClient.get(r.client_id).push(r);}
  return [...byClient.entries()].filter(([id])=>!selected||selected.includes(id)).map(([id,clientRows])=>{
   const m=masters.find(m=>m.id===id&&m.kind==='client');const name=m?.name||clientRows[0].client_name;
-  const groups=reportRows(date,clientRows).groups;
-  const plan={id,name,rows:clientRows,subject:`SDH RTO Daily Report | ${name} | ${date} | ${clientRows.length} AWBs`,body:`Dear Team,\n\nRTO shipments scanned at Saidhara Warehouse on ${date} (IST):\n\n${groups.map(g=>g.courier+': '+g.count+' shipments').join('\n')}\n\nTotal received: ${clientRows.length} shipments\n\nPlease find the Excel report with the complete AWB details attached.\n\nRegards,\nSaidhara Warehouse Team`};
-  try{plan.from=senderAddress(m?.from_email);plan.to=emailAddresses(m?.email,true);plan.cc=emailAddresses(m?.cc);}catch(e){plan.error='Set valid From, To and CC in Notification Master.';}
+  const plan={id,name,date,rows:clientRows,subject:`SDH RTO Daily Report | ${name} | ${date} | ${clientRows.length} AWBs`,intro:'Dear Team,\n\nPlease find below the RTO shipment receipt summary for Saidhara Warehouse.',closing:'Please find the complete AWB details attached in Excel.\n\nRegards,\nSaidhara Warehouse Team',to:m?.email||'',cc:m?.cc||''};
+  try{plan.from=senderAddress(m?.from_email);}catch(e){plan.error='Set a valid From Gmail in Notification Master.';}
+  try{plan.to=emailAddresses(plan.to,true);plan.cc=emailAddresses(plan.cc);}catch(e){plan.error=plan.error||'Check To/CC email addresses.';}
+  Object.assign(plan,clientMailContent(plan));
   return plan;
  });
+}
+
+// This structured summary is derived from the same AWBs as the attachment and cannot be edited.
+export function clientMailContent(p){
+ const count=p.rows.length,damage=p.rows.filter(r=>String(r.remark??'').trim().toLowerCase()==='damage').length,open=p.rows.filter(r=>String(r.remark??'').trim().toLowerCase()==='open box').length;
+ const labels=['Sr No','Account Name','Total Scan','Damage','Open Count'],values=[1,p.name,count,damage,open];
+ const heading='RTO & Return Report';
+ const tableBorder='border:1px solid #94a3b8;padding:8px;vertical-align:middle;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.4;';
+ const rows=[values,['','Grand Total',count,damage,open]];
+ const table='<table cellpadding="0" cellspacing="0" border="1" style="width:100%;border-collapse:collapse;border:1px solid #94a3b8;font-size:13px;"><thead><tr>'+labels.map((label,i)=>'<th scope="col" bgcolor="#1e3a5f" style="'+tableBorder+'background-color:#1e3a5f;color:#ffffff;text-align:'+(i===1?'left':'center')+';">'+esc(label)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((row,j)=>'<tr>'+row.map((val,i)=>'<td bgcolor="'+(j?'#dbeafe':'#ffffff')+'" style="'+tableBorder+'background-color:'+(j?'#dbeafe':'#ffffff')+';color:#172033;text-align:'+(i===1?'left':'center')+';'+(j?'font-weight:bold;':'')+'">'+esc(val)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ const multiline=s=>esc(s).replace(/\r?\n/g,'<br>');
+ const body=[p.intro,'',heading+' | '+p.date,labels.join(' | '),values.join(' | '),rows[1].join(' | '),'','Open Count = shipments marked Open Box.','',p.closing].join('\n');
+ const html='<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#172033;background:#ffffff;padding:12px;max-width:700px;"><p>'+multiline(p.intro)+'</p><div style="background:#1e3a5f;color:#ffffff;padding:12px 14px;"><h2 style="font-size:18px;margin:0 0 4px;color:#ffffff;">'+heading+'</h2><strong>Date:</strong> '+esc(p.date)+' &nbsp;|&nbsp; <strong>Warehouse:</strong> Saidhara</div>'+table+'<p style="font-size:12px;color:#475569;">Open Count = shipments marked Open Box.</p><p>'+multiline(p.closing)+'</p></div>';
+ return {body,html,count,damage,open};
+}
+export function validateClientMail(p){
+ const to=emailAddresses(p.to,true),cc=emailAddresses(p.cc),from=senderAddress(p.from);
+ const subject=String(p.subject||'').trim();
+ if(!subject||subject.length>300||/[\r\n]/.test(subject))throw Error('Enter a subject of 1–300 characters without line breaks.');
+ return {from,to,cc,subject};
 }
