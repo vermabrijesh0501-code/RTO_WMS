@@ -216,3 +216,12 @@ for(const v of ['', 'MH04AB1234','mh 04-ab 1234','DL01AB1234','GJ12CD5678'])asse
 for(const v of ['ABC','1234','MH04AB12','MH04AB12345','MH04@AB1234','---','TEST-01','DL1CAB1234','23BH1234AA','MH04A1234','MH04ABC1234'])assert.ok(!validVehicle(v),v);
 assert.equal(normalizeVehicle('mh 04-ab 1234'),'MH04AB1234');
 console.log('Dock list and vehicle registration syntax checks passed.');
+
+const {latestCourierVehicle}=await import('../src/rto/core.js');
+const vehicleDay='2026-12-26',makeBatch=(batch_no,courier_id,receipt_date,vehicle,status='closed')=>({batch_no,courier_id,receipt_date,vehicle,status});
+const history=[makeBatch(1,'delhivery',vehicleDay,'MH04DN1876'),makeBatch(5,'delhivery',vehicleDay,'MH04DN1877'),makeBatch(9,'delhivery',vehicleDay,'wrong'),makeBatch(10,'delhivery',vehicleDay,''),makeBatch(11,'delhivery',vehicleDay,'MH04DN9999','deleted'),makeBatch(12,'other',vehicleDay,'MH04AB1234'),makeBatch(13,'delhivery','2026-12-25','MH04XY1234')];
+assert.equal(latestCourierVehicle(history,'delhivery',vehicleDay),'MH04DN1877');
+assert.equal(latestCourierVehicle(history,'other',vehicleDay),'MH04AB1234');
+assert.equal(latestCourierVehicle(history,'delhivery','2026-12-27'),'');
+assert.equal(latestCourierVehicle(history,'delhivery','2026-12-25'),'MH04XY1234');
+console.log('Courier vehicle suggestions: latest valid confirmed batch, date isolation, deleted/invalid entries excluded.');

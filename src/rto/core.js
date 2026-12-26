@@ -14,3 +14,12 @@ export function validVehicle(v){
  const raw=String(v??'').trim();
  return raw===''||(/^[A-Za-z0-9\s-]+$/.test(raw)&&/^[A-Z]{2}[0-9]{2}[A-Z]{2}[0-9]{4}$/.test(normalizeVehicle(raw)));
 }
+
+export function latestCourierVehicle(batches,courierId,date){
+ let latest=null;
+ for(const b of batches){
+  if(b.courier_id!==courierId||b.receipt_date!==date||b.status==='deleted'||!b.vehicle||!validVehicle(b.vehicle)||!normalizeVehicle(b.vehicle))continue;
+  if(!latest||Number(b.batch_no)>Number(latest.batch_no))latest=b;
+ }
+ return latest?normalizeVehicle(latest.vehicle):'';
+}
