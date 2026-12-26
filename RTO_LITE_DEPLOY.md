@@ -39,3 +39,6 @@ Apply `supabase/rto_unsigned_pod_update.sql` after the roles update. New batch c
 
 ## Batch management and dock update
 Apply `supabase/rto_batch_admin_dock_update.sql` after the unsigned POD migration. Only Super Admin can re-open a locked/closed batch or soft-delete a batch with a reason. The prior batch metadata and POD reference are retained in private audit history; deleted batches and their scans are excluded from normal reads, and re-open requires a fresh POD when closing. New batches require Dock No.; historical batches retain blank Dock No. Latest five scans remain accessible above the full paginated list.
+
+## Dashboard and sync performance update
+Apply `supabase/rto_dashboard_performance_update.sql` before deploying this frontend. The dashboard reads a single authenticated aggregate RPC for the selected IST receipt dates, with existing read access unchanged. No historical AWB, batch or POD data is modified. The scan screen retains bounded paging; realtime batch updates coalesce into a refresh, with polling fallback (2.5s if realtime is unavailable and 5s when subscribed), and background tabs suspend polls. REST/storage requests rejected specifically for expired JWT refresh once and retry; other errors are not automatically replayed. Unit tests cover grouped totals at 10,000 AWBs and JWT recovery.

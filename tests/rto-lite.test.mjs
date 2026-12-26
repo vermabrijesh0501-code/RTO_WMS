@@ -53,3 +53,31 @@ assert.equal((await handler(request('admin',{action:'reset',user_id:fakeId,passw
 assert.equal(resetCalls,1);
 assert.equal((await handler(request('admin',{...createBody,role:'warehouse_admin'}))).status,201);
 assert.equal((await handler(request('admin',{...createBody,role:'unknown'}))).status,400);
+
+// Large grouped dashboard must exactly match the original per-AWB calculation.
+const {decodeDashboard}=await import('../src/rto/dashboard.js');
+const {makeSessionFetch}=await import('../src/rto/session-fetch.js');
+const volume=10000;
+const manyScans=Array.from({length:volume},(_,i)=>({remark:['Good','Damage','Open Box','Other Brand'][i%4],scanned_at:new Date(Date.UTC(2026,11,23,i%24,30)).toISOString()}));
+const manyBatches=[{client_id:'a',client_name:'A',courier_id:'x',courier_name:'X',received:volume,status:'closed'}];
+const manyClients=[{id:'a',name:'A'},{id:'b',name:'B'}];
+const reference=dashboardStats(manyBatches,manyScans,manyClients);
+const grouped=new Map();
+for(const row of manyScans){const hour=(new Date(row.scanned_at).getUTCHours()+6)%24;const key=row.remark+hour;const g=grouped.get(key)||{remark:row.remark,hour,n:0};g.n++;grouped.set(key,g);}
+const compact={summary:{received:volume,open:0,pending:0,closed:1,balance:0,batch_count:1},accounts:reference.accounts,couriers:reference.couriers,qc_hours:[...grouped.values()],recent:manyBatches};
+assert.deepEqual(decodeDashboard(compact).stats,reference);
+assert.throws(()=>decodeDashboard(null),/unavailable/);
+console.log('10,000 AWB dashboard equivalence passed.');
+
+// Only explicitly rejected expired JWTs are replayed, concurrently refreshed once.
+let refreshCalls=0, requests=0;
+const expired=()=>new Response(JSON.stringify({message:'JWT expired'}),{status:401});
+const wrapped=makeSessionFetch(async(u,init)=>{requests++;return new Headers(init.headers).get('Authorization')==='Bearer fresh'?new Response('OK'):expired();},async()=>{refreshCalls++;await new Promise(r=>setTimeout(r,10));return 'fresh';});
+const init={method:'POST',headers:{Authorization:'Bearer old'},body:'{"awb":"TEST"}'};
+assert.deepEqual((await Promise.all([wrapped('https://test.invalid/rest/v1/rpc/scan',init),wrapped('https://test.invalid/rest/v1/rpc/scan',init)])).map(r=>r.status),[200,200]);
+assert.equal(refreshCalls,1);assert.equal(requests,4);
+const denied=makeSessionFetch(async()=>new Response(JSON.stringify({message:'Forbidden'}),{status:401}),async()=>{throw Error('refresh should not run');});
+assert.equal((await denied('https://test.invalid/rest/v1/rpc/scan',init)).status,401);
+assert.equal((await wrapped('https://test.invalid/auth/v1/token',init)).status,401);
+assert.equal(refreshCalls,1);
+console.log('Expired JWT retry and single-flight refresh checks passed.');

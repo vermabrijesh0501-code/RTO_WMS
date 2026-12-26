@@ -20,3 +20,14 @@ export function dashboardStats(batches,scans,clients){
  const received=batches.reduce((n,b)=>n+b.received,0);
  return {counts,hours,couriers:[...couriers.values()].sort((a,b)=>b.received-a.received||a.name.localeCompare(b.name)),accounts:[...accounts.values()].sort((a,b)=>b.received-a.received||a.name.localeCompare(b.name)),received,goodPct:scans.length?Math.round(counts.Good/scans.length*100):null};
 }
+
+// Translate compact grouped database results without downloading individual AWBs.
+export function decodeDashboard(data){
+ if(!data?.summary||!Array.isArray(data.qc_hours)||!Array.isArray(data.recent))throw Error('Dashboard data unavailable');
+ const counts=Object.fromEntries(remarks.map(r=>[r,0])),hours=Array(24).fill(0);
+ let total=0;
+ for(const q of data.qc_hours){const n=Number(q.n)||0;counts[remarks.includes(q.remark)?q.remark:'Others']+=n;const hour=Number(q.hour);if(Number.isInteger(hour)&&hour>=0&&hour<24)hours[hour]+=n;total+=n;}
+ const summary=data.summary;
+ const stats={counts,hours,accounts:data.accounts||[],couriers:data.couriers||[],received:Number(summary.received)||0,goodPct:total?Math.round(counts.Good/total*100):null};
+ return {summary,stats,batches:data.recent};
+}
