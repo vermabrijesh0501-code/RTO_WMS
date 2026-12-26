@@ -10,10 +10,13 @@ export function emailAddresses(value,required=false){
 function b64(bytes){let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s);}
 const folded64=bytes=>b64(bytes).match(/.{1,76}/g)?.join('\r\n')||'';
 const encode=new TextEncoder();
-export async function composeMime({from='',to,cc,subject,body,attachments,boundary='rto-'+crypto.randomUUID()}){
+export async function composeMime({from='',to,cc,subject,body,html,attachments,boundary='rto-'+crypto.randomUUID()}){
  to=emailAddresses(to,true);cc=emailAddresses(cc);from=emailAddresses(from);if(from.includes(','))throw Error('Only one From email is supported.');
  if(!/^[a-z0-9-]+$/i.test(boundary))throw Error('Invalid boundary');
- let message=[...(from?['From: '+from]:[]),'To: '+to,...(cc?['Cc: '+cc]:[]),'Subject: =?UTF-8?B?'+b64(encode.encode(subject))+'?=','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',folded64(encode.encode(body)),''].join('\r\n');
+ const alt=boundary+'-alternative';
+ const textPart=['Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',folded64(encode.encode(body)),''];
+ const bodyParts=html?['Content-Type: multipart/alternative; boundary="'+alt+'"','','--'+alt,...textPart,'--'+alt,'Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',folded64(encode.encode(html)),'','--'+alt+'--','']:textPart;
+ let message=[...(from?['From: '+from]:[]),'To: '+to,...(cc?['Cc: '+cc]:[]),'Subject: =?UTF-8?B?'+b64(encode.encode(subject))+'?=','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,...bodyParts].join('\r\n');
  let total=0;
  for(const {name,blob} of attachments){
   if(!/^[\w.-]+\.(pdf|xlsx)$/i.test(name)||!blob)throw Error('Invalid attachment');

@@ -155,3 +155,28 @@ assert.equal(hasActivity({role:'warehouse_admin',active:true,activity_access:['r
 assert.equal(hasActivity({role:'operator',active:true,activity_access:['rto_view','delete_batch']},'delete_batch'),false);
 assert.equal(validateAccess(['delete_batch'])!=='',true);
 console.log('Admin batch deletion checkbox checks passed.');
+
+// Scheduled and test email use the same bordered six-column template.
+const {reportEmail,reportWorkbook:dailyWorkbook}=await import('../supabase/functions/rto-daily-mail/mail-report.js');
+const {composeMime:dailyMime}=await import('../supabase/functions/rto-daily-mail/gmail.js');
+const mailRows=[
+ {...dailyRows[0],client_id:'A',client_name:'Sproutlife Foods Private Limited',courier_name:'Elastic Run',remark:'Good'},
+ {...dailyRows[0],client_id:'A',client_name:'Sproutlife Foods Private Limited',courier_name:'Elastic Run',remark:'Damage'},
+ {...dailyRows[0],client_id:'B',client_name:'Client <&>',courier_name:'India post',remark:'Open Box'},
+ {...dailyRows[0],client_id:'B',client_name:'Client <&>',courier_name:'India post',remark:'Good'}
+];
+const sampleReport=reportEmail('2026-12-26',mailRows,{test:true});
+assert.deepEqual(sampleReport.total,{count:4,damage:1,open:1});
+for(const heading of ['Sr No','Account Name','Courier','Total Scan','Damage','Open Count','Grand Total'])assert.ok(sampleReport.html.includes(heading));
+assert.ok(sampleReport.html.includes('border-collapse:collapse'));
+assert.ok(sampleReport.html.includes('Client &lt;&amp;&gt;'));
+assert.ok(sampleReport.body.includes('Sproutlife Foods Private Limited | Elastic Run | 2 | 1 | 0'));
+assert.ok(sampleReport.html.includes('TEST | SDH RTO Daily Scan Report'));
+assert.ok(!reportEmail('2026-12-26',mailRows).html.includes('TEST |'));
+assert.deepEqual(reportEmail('2026-12-26',[]).total,{count:0,damage:0,open:0});
+const sampleAttachment=dailyWorkbook('2026-12-26',mailRows);
+const scheduledMime=await dailyMime({to:'test@example.invalid',subject:'Test report',body:sampleReport.body,html:sampleReport.html,attachments:[{name:'report.xlsx',blob:sampleAttachment}],boundary:'daily-report-test'});
+assert.match(scheduledMime,/multipart\/alternative; boundary="daily-report-test-alternative"/);
+assert.match(scheduledMime,/Content-Type: text\/html; charset=UTF-8/);
+assert.match(scheduledMime,/Content-Disposition: attachment; filename="report.xlsx"/);
+console.log('Bordered daily email, damage and open counts, escaping and Excel attachment MIME checks passed.');
