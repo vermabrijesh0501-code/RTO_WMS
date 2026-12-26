@@ -46,8 +46,8 @@ async function testReport(req:Request,body:any){
  const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const rows=unwrap(await service.rpc('rto_daily_warehouse_report',{p_date:date}));
  if(!Array.isArray(rows))throw Error('Report data unavailable');
- const count=rows.length,{body,html}=reportEmail(date,rows,{test:true});
- const mime=await composeMime({from,to,cc,subject:'TEST | SDH RTO Daily Scan Report | '+date+' | '+count+' AWBs',body,html,attachments:[{name:'TEST-SDH-RTO-'+date+'.xlsx',blob:reportWorkbook(date,rows)}]});
+ const count=rows.length,{body:reportBody,html}=reportEmail(date,rows,{test:true});
+ const mime=await composeMime({from,to,cc,subject:'TEST | SDH RTO Daily Scan Report | '+date+' | '+count+' AWBs',body:reportBody,html,attachments:[{name:'TEST-SDH-RTO-'+date+'.xlsx',blob:reportWorkbook(date,rows)}]});
  // No scheduled-date claim: this is a deliberately requested separate test.
  const r=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+auth.access_token,'Content-Type':'application/json'},body:JSON.stringify({raw:gmailRaw(mime)})});
  if(!r.ok)return json({error:'Gmail test send returned HTTP '+r.status+'. Check Sent before retrying.'},502);
