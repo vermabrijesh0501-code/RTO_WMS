@@ -209,3 +209,10 @@ assert.equal(await sendGmailMessage(directMime,'synthetic-token',async(url,init)
 await assert.rejects(sendGmailMessage(directMime,'synthetic-token',async()=>new Response('',{status:403})),e=>e.sendUnknown===false);
 await assert.rejects(sendGmailMessage(directMime,'synthetic-token',async()=>new Response('',{status:500})),e=>e.sendUnknown===true);
 console.log('Client bordered preview, safe edits, send-only scope, direct Gmail API and ambiguous-send checks passed (mocked).');
+
+const {dockNumbers,normalizeVehicle,validVehicle}=await import('../src/rto/core.js');
+assert.deepEqual(dockNumbers,['4','5','7','8','9','10']);
+for(const v of ['', 'MH04AB1234','mh 04-ab 1234','DL1CAB1234','23BH1234AA'])assert.ok(validVehicle(v),v);
+for(const v of ['ABC','1234','MH04AB12','MH04AB12345','MH04@AB1234','---','TEST-01'])assert.ok(!validVehicle(v),v);
+assert.equal(normalizeVehicle('mh 04-ab 1234'),'MH04AB1234');
+console.log('Dock list and vehicle registration syntax checks passed.');
