@@ -133,3 +133,18 @@ assert.match(excelMime,/application\/vnd.openxmlformats-officedocument.spreadshe
 assert.equal(await verifyGmailSender('fake','sender@example.invalid',async()=>new Response(JSON.stringify({email:'sender@example.invalid',email_verified:true}))), 'sender@example.invalid');
 await assert.rejects(verifyGmailSender('fake','sender@example.invalid',async()=>new Response(JSON.stringify({email:'other@example.invalid',email_verified:true}))),/configured From Gmail/);
 console.log('10,000 AWB Excel workbook, isolated per-client drafts and verified From account passed.');
+
+// Activity permissions: preserve old role defaults and distinguish explicit empty access.
+const {activityKeys,defaultAccess,hasActivity,validateAccess}=await import('../src/rto/access.js');
+assert.equal(activityKeys.length,13);
+assert.equal(hasActivity({role:'operator',active:true},'scan_awb'),true);
+assert.equal(hasActivity({role:'operator',active:true},'masters'),false);
+assert.equal(hasActivity({role:'warehouse_admin',active:true},'client_mail'),true);
+assert.equal(hasActivity({role:'operator',active:true,activity_access:[]},'scan_awb'),false);
+assert.equal(hasActivity({role:'admin',active:true,activity_access:[]},'masters'),true);
+assert.equal(hasActivity({role:'admin',active:false},'masters'),false);
+assert.equal(validateAccess(['scan_awb'])!=='',true);
+assert.equal(validateAccess(['client_mail'])!=='',true);
+assert.equal(validateAccess(['rto_view','scan_awb']),'');
+assert.equal(validateAccess(defaultAccess('warehouse_admin')),'');
+console.log('Activity permissions and module dependency checks passed.');

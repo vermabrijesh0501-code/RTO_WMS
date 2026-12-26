@@ -55,3 +55,6 @@ For automatic mail: use Reports → 10 PM Report Setup, enter the sender and rec
 
 ### Test daily email
 The Super Admin Test Mail button uses the connected sender and actual report data, sends to one configured To recipient or all saved To/CC recipients, labels the subject TEST, and does not consume a scheduled date claim. Check the Sent folder before retrying an ambiguous send.
+
+## Activity-wise access control
+Apply `supabase/rto_activity_access_update.sql` before publishing this frontend. In Master Data & Inventory → User Master & Access Control → Activity access, choose role defaults or customize checkboxes for each non-Super Admin ID. Null inheritance preserves prior permissions; an explicit empty array grants no modules. Super Admin retains all permissions, and user management, batch deletion, reopening closed batches and scheduled-mail configuration remain Super Admin-only. Every grant change is recorded in a private audit table. RTO and Reports share shipment read access; restricting the Reports screen does not prevent an authorized RTO reader from reading the same shipment records through the API. Operational master management includes Notification Master; lookup data remains available to active users. A user must reload/sign in again for UI changes, while database write permissions take effect immediately.
