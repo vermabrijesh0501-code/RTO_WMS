@@ -1,4 +1,5 @@
 // Browser-only OAuth; never persist Google access tokens or request mail read access.
+export const EMAIL_SCOPE='https://www.googleapis.com/auth/userinfo.email';
 export const GMAIL_SCOPE='https://www.googleapis.com/auth/gmail.compose';
 export const validClientId=id=>typeof id==='string' && /^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(id) && id.length<=256;
 export function emailAddresses(value,required=false){
@@ -9,17 +10,18 @@ export function emailAddresses(value,required=false){
 function b64(bytes){let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s);}
 const folded64=bytes=>b64(bytes).match(/.{1,76}/g)?.join('\r\n')||'';
 const encode=new TextEncoder();
-export async function composeMime({to,cc,subject,body,attachments,boundary='rto-'+crypto.randomUUID()}){
- to=emailAddresses(to,true);cc=emailAddresses(cc);
+export async function composeMime({from='',to,cc,subject,body,attachments,boundary='rto-'+crypto.randomUUID()}){
+ to=emailAddresses(to,true);cc=emailAddresses(cc);from=emailAddresses(from);if(from.includes(','))throw Error('Only one From email is supported.');
  if(!/^[a-z0-9-]+$/i.test(boundary))throw Error('Invalid boundary');
- let message=['To: '+to,...(cc?['Cc: '+cc]:[]),'Subject: =?UTF-8?B?'+b64(encode.encode(subject))+'?=','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',folded64(encode.encode(body)),''].join('\r\n');
+ let message=[...(from?['From: '+from]:[]),'To: '+to,...(cc?['Cc: '+cc]:[]),'Subject: =?UTF-8?B?'+b64(encode.encode(subject))+'?=','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',folded64(encode.encode(body)),''].join('\r\n');
  let total=0;
  for(const {name,blob} of attachments){
-  if(!/^[\w.-]+\.pdf$/i.test(name)||!blob)throw Error('Invalid POD attachment');
+  if(!/^[\w.-]+\.(pdf|xlsx)$/i.test(name)||!blob)throw Error('Invalid attachment');
+  const excel=name.toLowerCase().endsWith('.xlsx');
   total+=blob.size;if(total>18*1024*1024)throw Error('POD PDFs exceed 18 MB. Download them individually and send in separate emails.');
   const bytes=new Uint8Array(await blob.arrayBuffer());
-  if(new TextDecoder().decode(bytes.subarray(0,5))!=='%PDF-')throw Error('Invalid POD PDF: '+name);
-  message+=['--'+boundary,'Content-Type: application/pdf; name="'+name+'"','Content-Transfer-Encoding: base64','Content-Disposition: attachment; filename="'+name+'"','',folded64(bytes),''].join('\r\n');
+  if(excel?(bytes[0]!==80||bytes[1]!==75):new TextDecoder().decode(bytes.subarray(0,5))!=='%PDF-')throw Error('Invalid '+(excel?'Excel':'POD PDF')+': '+name);
+  message+=['--'+boundary,'Content-Type: '+(excel?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/pdf')+'; name="'+name+'"','Content-Transfer-Encoding: base64','Content-Disposition: attachment; filename="'+name+'"','',folded64(bytes),''].join('\r\n');
  }
  return message+'--'+boundary+'--\r\n';
 }
@@ -37,16 +39,16 @@ export function loadGoogleIdentity(){
  return scriptPromise;
 }
 // Invoke synchronously from a user's explicit click, after GIS has loaded.
-export function authorizeGmail(oauth,clientId){
+export function authorizeGmail(oauth,clientId,requireEmail=false,loginHint=''){
  if(!validClientId(clientId))return Promise.reject(Error('Gmail OAuth Client ID is missing or invalid.'));
  return new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>reject(Error('Google authorization timed out. Please try again.')),120000);
   const fail=msg=>{clearTimeout(timer);reject(Error(msg));};
   try{
-   const client=oauth.initTokenClient({client_id:clientId,scope:GMAIL_SCOPE,include_granted_scopes:false,
+   const client=oauth.initTokenClient({client_id:clientId,scope:requireEmail?GMAIL_SCOPE+' '+EMAIL_SCOPE:GMAIL_SCOPE,include_granted_scopes:false,...(loginHint?{login_hint:loginHint}:{}),
     callback:response=>{
      if(response.error||!response.access_token)return fail('Gmail authorization was not completed: '+(response.error||'no access token'));
-     if(!oauth.hasGrantedAllScopes(response,GMAIL_SCOPE))return fail('Gmail draft permission was not granted.');
+     if(!oauth.hasGrantedAllScopes(response,GMAIL_SCOPE,...(requireEmail?[EMAIL_SCOPE]:[])))return fail('Gmail draft permission was not granted.');
      clearTimeout(timer);resolve(response.access_token);
     },error_callback:()=>fail('Google authorization popup was closed or blocked. Please try again.')});
    client.requestAccessToken({prompt:'select_account'});
@@ -63,4 +65,12 @@ export async function createGmailDraft(mime,token,request=globalThis.fetch){
  }
  const result=await response.json();if(!result.id)throw Error('Draft creation could not be confirmed. Check Gmail Drafts before retrying.');
  return result.id;
+}
+
+export async function verifyGmailSender(token,expected,request=globalThis.fetch){
+ const response=await request('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}});
+ if(!response.ok)throw Error('Could not verify the authorized Gmail address.');
+ const info=await response.json();
+ if(!info.email_verified||String(info.email).toLowerCase()!==expected.toLowerCase())throw Error('Select the configured From Gmail: '+expected);
+ return info.email;
 }

@@ -107,3 +107,29 @@ assert.equal(await createGmailDraft(sampleMime,'synthetic-token',async(url,init)
 assert.equal(apiCalls,1);
 await assert.rejects(createGmailDraft(sampleMime,'synthetic-token',async()=>new Response('',{status:403})),/permission/);
 console.log('Gmail MIME, binary PDF, OAuth scope, draft-only API and error checks passed.');
+
+// Native XLSX workbook. AWBs retain leading zeros, and formula-like text is not evaluated.
+const {reportWorkbook,mailPlan,reportRows}=await import('../src/rto/mail-report.js');
+const {unzipSync,strFromU8}=await import('fflate');
+const {verifyGmailSender}=await import('../src/rto/gmail.js');
+const dailyRows=Array.from({length:10000},(_,i)=>({id:String(i),client_id:i<5000?'A':'B',client_name:i<5000?'Brand A':'Brand B',courier_name:'Bluedart',batch_no:1,dock_no:'1',receipt_date:'2026-12-22',status:'awaiting_pod',awb:i===0?'000123':i===1?'=1+1':'TEST'+i,remark:'Good',operator_name:'Mock',scanned_at:'2026-12-23T06:00:00Z'}));
+const configs=[{id:'A',kind:'client',name:'Brand A',from_email:'sender@example.invalid',email:'one@example.invalid; two@example.invalid',cc:'cc@example.invalid'},{id:'B',kind:'client',name:'Brand B',from_email:'sender@example.invalid',email:'b@example.invalid',cc:''}];
+const plans=mailPlan('2026-12-23',dailyRows,configs);
+assert.equal(plans.length,2);assert.equal(plans[0].rows.length,5000);assert.equal(plans[1].rows.length,5000);
+assert.ok(plans[0].rows.every(r=>r.client_id==='A'));assert.ok(plans[1].rows.every(r=>r.client_id==='B'));
+assert.match(plans[0].subject,/5000 AWBs/);
+assert.equal(plans[0].to,'one@example.invalid, two@example.invalid');
+assert.equal(mailPlan('2026-12-23',dailyRows,configs,['B']).length,1);
+const workbook=reportWorkbook('2026-12-23',dailyRows);
+const zip=unzipSync(new Uint8Array(await workbook.arrayBuffer()));
+const xmlDetail=strFromU8(zip['xl/worksheets/sheet2.xml']);
+assert.equal((xmlDetail.match(/<row r=/g)||[]).length,10001);
+assert.match(xmlDetail,/<t xml:space="preserve">000123<\/t>/);
+assert.match(xmlDetail,/<t xml:space="preserve">=1\+1<\/t>/);
+assert.doesNotMatch(xmlDetail,/<f>/);
+const excelMime=await composeMime({from:plans[0].from,to:plans[0].to,cc:plans[0].cc,subject:plans[0].subject,body:plans[0].body,attachments:[{name:'RTO.xlsx',blob:reportWorkbook('2026-12-23',plans[0].rows)}]});
+assert.match(excelMime,/From: sender@example.invalid/);
+assert.match(excelMime,/application\/vnd.openxmlformats-officedocument.spreadsheetml.sheet/);
+assert.equal(await verifyGmailSender('fake','sender@example.invalid',async()=>new Response(JSON.stringify({email:'sender@example.invalid',email_verified:true}))), 'sender@example.invalid');
+await assert.rejects(verifyGmailSender('fake','sender@example.invalid',async()=>new Response(JSON.stringify({email:'other@example.invalid',email_verified:true}))),/configured From Gmail/);
+console.log('10,000 AWB Excel workbook, isolated per-client drafts and verified From account passed.');
