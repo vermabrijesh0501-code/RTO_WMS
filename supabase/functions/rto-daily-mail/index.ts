@@ -27,6 +27,35 @@ async function isAdmin(req:Request){
 async function saveSecret(value:string){unwrap(await service.rpc('rto_daily_secret',{p_name:'rto_daily_google_credentials',p_value:value}));}
 async function secret(name:string){return unwrap(await service.rpc('rto_daily_secret',{p_name:name}));}
 async function log(date:string,state:string,count:number,detail:string){await service.from('rto_lite_daily_mail_log').update({state,count,detail,updated_at:new Date().toISOString()}).eq('report_date',date);}
+async function testReport(req:Request,body:any){
+ const cronKey=req.headers.get('x-rto-cron-key');
+ if(!(await isAdmin(req))&&(!cronKey||cronKey!==await secret('rto_daily_cron_key')))return json({error:'Super Admin access required'},403);
+ const cfg=await readConfig(),from=senderAddress(cfg.sender_email);
+ if(from!==String(cfg.connected_sender).toLowerCase())return json({error:'Connect the configured sender first'},400);
+ const configuredTo=emailAddresses(cfg.to_emails,true),configuredCc=emailAddresses(cfg.cc_emails);
+ let to=configuredTo,cc=configuredCc;
+ if(body.recipient!=='all'){
+  const selected=senderAddress(body.recipient);
+  if(!configuredTo.split(', ').some(x=>x.toLowerCase()===selected))return json({error:'Select a configured To recipient'},400);
+  to=selected;cc='';
+ }
+ const credentials=JSON.parse(await secret('rto_daily_google_credentials')||'null');
+ if(!credentials||credentials.sender!==from)return json({error:'Google sender authorization missing'},400);
+ const auth=await googleToken({client_id:credentials.client_id,client_secret:credentials.client_secret,refresh_token:credentials.refresh_token,grant_type:'refresh_token'});
+ await verifyGmailSender(auth.access_token,from);
+ const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const rows=unwrap(await service.rpc('rto_daily_warehouse_report',{p_date:date}));
+ if(!Array.isArray(rows))throw Error('Report data unavailable');
+ const count=rows.length,{groups}=reportRows(date,rows);
+ const reportBody='Dear Team,\n\nThis is a TEST of the automatic Saidhara Warehouse RTO daily report for '+date+' (confirmed scans available so far, cutoff 10 PM IST).\n\n'+groups.map(g=>g.client+' | '+g.courier+': '+g.count).join('\n')+'\n\nTotal confirmed scans: '+count+'\n\nComplete AWB details attached in Excel. This test does not replace the scheduled 10 PM report.\n\nRegards,\nSaidhara Warehouse Team';
+ const mime=await composeMime({from,to,cc,subject:'TEST | SDH RTO Daily Scan Report | '+date+' | '+count+' AWBs',body:reportBody,attachments:[{name:'TEST-SDH-RTO-'+date+'.xlsx',blob:reportWorkbook(date,rows)}]});
+ // No scheduled-date claim: this is a deliberately requested separate test.
+ const r=await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+auth.access_token,'Content-Type':'application/json'},body:JSON.stringify({raw:gmailRaw(mime)})});
+ if(!r.ok)return json({error:'Gmail test send returned HTTP '+r.status+'. Check Sent before retrying.'},502);
+ const reply=await r.json();
+ if(!reply.id)return json({error:'Gmail did not confirm delivery. Check Sent before retrying.'},502);
+ return json({ok:true,count,date,message_id:reply.id});
+}
 async function scheduled(req:Request){
  const supplied=req.headers.get('x-rto-cron-key');
  if(!supplied||supplied!==await secret('rto_daily_cron_key'))return json({error:'Unauthorized'},401);
@@ -62,6 +91,7 @@ Deno.serve(async(req)=>{
  try{
   const body=await req.json();
   if(body.action==='scheduled')return await scheduled(req);
+  if(body.action==='test')return await testReport(req,body);
   if(!await isAdmin(req))return json({error:'Super Admin access required'},403);
   if(body.action!=='connect')return json({error:'Invalid action'},400);
   const cfg=await readConfig(),sender=senderAddress(cfg.sender_email);
