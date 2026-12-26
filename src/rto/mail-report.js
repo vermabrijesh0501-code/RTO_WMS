@@ -45,17 +45,17 @@ export function mailPlan(date,rows,masters,selected=null){
 
 // This structured summary is derived from the same AWBs as the attachment and cannot be edited.
 export function clientMailContent(p){
- const count=p.rows.length,damage=p.rows.filter(r=>String(r.remark??'').trim().toLowerCase()==='damage').length,open=p.rows.filter(r=>String(r.remark??'').trim().toLowerCase()==='open box').length;
- const labels=['Sr No','Account Name','Total Scan','Damage','Open Count'],values=[1,p.name,count,damage,open];
+ const count=p.rows.length,damage=p.rows.filter(r=>String(r.remark??'').trim().toLowerCase()==='damage').length,open=p.rows.filter(r=>String(r.remark??'').trim().toLowerCase()==='open box').length,damageBox=p.rows.filter(r=>String(r.remark??'').trim().toLowerCase()==='damage box').length;
+ const labels=['Sr No','Account Name','Total Count','Damage Count','Open Box Count','Damage Box Count'],values=[1,p.name,count,damage,open,damageBox];
  const heading='RTO & Return Report';
  const verification='The product condition recorded above is subject to verification. The actual product condition will be shared once the RTO is marked closed in the system.';
  const tableBorder='border:1px solid #94a3b8;padding:8px;vertical-align:middle;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.4;';
- const rows=[values,['','Grand Total',count,damage,open]];
+ const rows=[values,['','Grand Total',count,damage,open,damageBox]];
  const table='<table cellpadding="0" cellspacing="0" border="1" style="width:100%;border-collapse:collapse;border:1px solid #94a3b8;font-size:13px;"><thead><tr>'+labels.map((label,i)=>'<th scope="col" bgcolor="#1e3a5f" style="'+tableBorder+'background-color:#1e3a5f;color:#ffffff;text-align:'+(i===1?'left':'center')+';">'+esc(label)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((row,j)=>'<tr>'+row.map((val,i)=>'<td bgcolor="'+(j?'#dbeafe':'#ffffff')+'" style="'+tableBorder+'background-color:'+(j?'#dbeafe':'#ffffff')+';color:#172033;text-align:'+(i===1?'left':'center')+';'+(j?'font-weight:bold;':'')+'">'+esc(val)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
  const multiline=s=>esc(s).replace(/\r?\n/g,'<br>');
  const body=[p.intro,'',heading+' | '+p.date,labels.join(' | '),values.join(' | '),rows[1].join(' | '),'','Subject to Verification: '+verification,'',p.closing].join('\n');
  const html='<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#172033;background:#ffffff;padding:12px;max-width:700px;"><p>'+multiline(p.intro)+'</p><div style="background:#1e3a5f;color:#ffffff;padding:12px 14px;"><h2 style="font-size:18px;margin:0 0 4px;color:#ffffff;">'+heading+'</h2><strong>Date:</strong> '+esc(p.date)+' &nbsp;|&nbsp; <strong>Warehouse:</strong> Saidhara</div>'+table+'<p style="font-size:12px;color:#475569;"><strong>Subject to Verification:</strong> '+esc(verification)+'</p><p>'+multiline(p.closing)+'</p></div>';
- return {body,html,count,damage,open};
+ return {body,html,count,damage,open,damageBox};
 }
 export function validateClientMail(p){
  const to=emailAddresses(p.to,true),cc=emailAddresses(p.cc),from=senderAddress(p.from);

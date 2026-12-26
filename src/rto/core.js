@@ -1,4 +1,4 @@
-export const remarks=['Good','Damage','Open Box','Wrong Product','Other Brand','Short Qty','Others'];
+export const remarks=['Good','Damage','Open Box','Damage Box','Wrong Product','Other Brand','Short Qty','Others'];
 export const normalizeAWB = v=>String(v).trim().toUpperCase();
 export const istDate = (date=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
 export const formatBatch = b=>`RTO-${String(b.batch_no).padStart(6,'0')}`;
