@@ -4,23 +4,73 @@
 
 .client-picker{position:relative;min-width:0}.client-suggestions[hidden]{display:none!important}.client-suggestions{position:absolute;z-index:20;top:100%;left:0;right:0;max-height:230px;overflow:auto;border:1px solid #475569;border-radius:8px;background:#172337;box-shadow:0 12px 24px #0005;margin-top:3px}.client-suggestions [role=option],.client-no-match{padding:10px 12px;line-height:1.3;overflow-wrap:anywhere}.client-suggestions [role=option]{cursor:pointer;border-bottom:1px solid #334155}.client-suggestions [role=option]:hover,.client-suggestions [aria-selected=true]{background:#3b2d54;color:#ddd6fe}.client-no-match{color:#94a3b8}
 
-/* Compact report only: keep scan workflow and other panels unchanged. */
-.batch-report-panel{padding:12px 16px!important}
-.batch-report-panel>h3{font-size:14px!important;margin:0 0 6px!important}
-#reportList .report-batch{display:grid!important;grid-template-columns:minmax(0,1fr) 90px 190px;align-items:center;gap:12px;padding:7px 0!important;min-height:46px;margin:0!important}
-#reportList .report-batch-info{min-width:0}
-#reportList .batch-title{font-size:13px!important;line-height:1.35!important;font-weight:650;overflow-wrap:anywhere}
-#reportList .report-batch-meta{display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap;margin-top:2px;line-height:1.2}
-#reportList .report-batch-meta .sub{font-size:11px!important;line-height:1.2;margin:0}
-#reportList .report-batch-meta .badge{font-size:10px!important;padding:2px 6px!important;line-height:1.2;white-space:nowrap}
-#reportList .report-batch-count{text-align:right;white-space:nowrap;font-size:11px;font-variant-numeric:tabular-nums}
-#reportList .report-batch-count strong{font-size:13px!important}
-#reportList .report-batch-count span{color:#a7b6cc}
-#reportList .report-batch-actions{display:flex!important;justify-content:flex-end;align-items:center;gap:6px!important;margin:0!important;flex-wrap:nowrap}
-#reportList .report-batch-actions button{font-size:12px!important;line-height:1.2!important;padding:6px 9px!important;min-height:30px!important;white-space:nowrap;min-width:0}
-@media(max-width:640px){
- .batch-report-panel{padding:10px!important}
- #reportList .report-batch{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:8px 0!important}
- #reportList .report-batch-actions{grid-column:1/-1;justify-content:flex-end}
- #reportList .batch-title{font-size:12px!important}
+
+/* Dense operational workspace. Scan input stays easy to use; tables scroll on smaller screens. */
+.main-content{font-size:13px}
+.main-content .panel{padding:12px;margin-bottom:9px;border-radius:9px}
+.main-content h1{font-size:20px}
+.main-content h2{font-size:16px}
+.main-content h3{font-size:14px}
+.main-content .sectionhead{gap:8px;margin-bottom:8px}
+.main-content .grid,.main-content .scan-row{gap:8px}
+.main-content .actions{gap:5px}
+.main-content .metrics{gap:7px;margin:7px 0}
+.main-content .metric{padding:8px 10px}
+.main-content .metric strong{font-size:20px;line-height:1.2}
+.main-content button:not(.card-icon){font-size:12px;padding:6px 10px;min-height:30px}
+.main-content input:not([type=checkbox]):not([type=radio]),.main-content select,.main-content textarea{font-size:12px;padding:7px 9px;margin:3px 0 7px;min-height:32px}
+.main-content #awb,.main-content #remark,.main-content #scanBtn{min-height:42px;font-size:15px}
+.main-content .section-divider{margin-top:10px;padding-top:8px}
+.main-content .spacer{height:7px}
+.main-content .tablewrap th,.main-content .tablewrap td{padding:5px 7px;font-size:12px;line-height:1.25;vertical-align:middle}
+.main-content .batch{padding:6px 0;gap:8px}
+.main-content .batch-title{font-size:13px}
+.main-content .legacy-heading{padding:5px 0 8px;margin-bottom:10px;gap:8px}
+.main-content .legacy-card-grid,.main-content .legacy-columns{gap:9px}
+.main-content .legacy-card{padding:12px;min-height:126px;border-radius:11px}
+.main-content .legacy-card>strong{margin-top:12px;font-size:1.55rem}
+.main-content .legacy-card p{margin-top:3px}
+.main-content .progress-label{margin-top:8px}
+.main-content .legacy-panel{padding:12px;border-radius:10px}
+.main-content .legacy-columns{margin-top:9px}
+.main-content .legacy-panel+.legacy-panel:not(.legacy-columns .legacy-panel){margin-top:9px}
+.main-content .hour-chart{height:180px;margin-top:8px}
+.main-content .account-row{padding:6px 0}
+.main-content .donut,.main-content .pass-ring{margin:10px auto;width:132px;height:132px}
+.main-content .master-screen{gap:9px}
+.main-content .master-screen>.sectionhead{padding-bottom:8px}
+.main-content .master-tabs{gap:5px;padding-bottom:4px}
+.main-content .master-tabs button{padding:6px 9px;font-size:12px}
+.main-content .master-search,.main-content .master-quick{padding:9px!important}
+.main-content .master-table th,.main-content .master-table td{padding:6px 9px;font-size:12px;line-height:1.25}
+.main-content .master-row-actions button{min-width:28px;min-height:28px;padding:4px 6px}
+.main-content .batch-filters{gap:8px}
+.sidebar{gap:5px}.side-nav{height:36px;padding:5px 8px;margin:0}
+.batch-report-panel>h3{margin-bottom:7px}
+.dense-batch-wrap{border:1px solid #3a4b62;border-radius:7px;max-width:100%;overflow:auto}
+.dense-batch-table{table-layout:fixed;width:100%;min-width:900px;font-variant-numeric:tabular-nums}
+.dense-batch-scan{min-width:1100px}
+.dense-batch-table .col-batch{width:114px}
+.dense-batch-table .col-courier{width:112px}
+.dense-batch-table .col-vehicle{width:100px}
+.dense-batch-table .col-dock{width:53px}
+.dense-batch-table .col-date{width:98px}
+.dense-batch-table .col-count{width:58px}
+.dense-batch-table .col-status{width:105px}
+.dense-batch-table .col-actions{width:179px}
+.dense-batch-scan .col-actions{width:190px}
+.main-content .dense-batch-table th,.main-content .dense-batch-table td{font-size:11px;padding:4px 7px;border:1px solid #35465b;line-height:1.2;white-space:nowrap;vertical-align:middle;overflow:hidden;text-overflow:ellipsis}
+.main-content .dense-batch-table th{background:#142135;color:#a7bdd4;font-weight:700}
+.main-content .dense-batch-table td:first-child{color:#b8c6ef;font-weight:700}
+.main-content .dense-batch-table tbody tr:nth-child(even){background:#19283a}
+.main-content .dense-batch-table tbody tr:hover{background:#273b50}
+.dense-batch-table .batch-qty{text-align:right;font-weight:700}
+.dense-batch-table .badge{font-size:10px;line-height:1.1;padding:2px 5px;white-space:nowrap}
+.dense-batch-actions{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.main-content .dense-batch-actions button{font-size:10px;min-height:25px;padding:4px 6px;line-height:1.1;border-radius:5px;white-space:nowrap}
+@media(max-width:700px){
+ .main-content .panel,.main-content .legacy-panel{padding:9px}
+ .main-content .dense-batch-actions button{min-height:32px;font-size:11px}
+ .main-content .legacy-card{min-height:116px}
+ .sidebar .side-nav{height:37px}
 }

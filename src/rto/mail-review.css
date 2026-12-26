@@ -4,3 +4,20 @@ dialog.panel.mail-review-dialog{width:min(1080px,calc(100vw - 24px));max-width:n
 .mail-review-grid[hidden]{display:none!important}.mail-all{display:flex!important;align-items:center;gap:6px;white-space:nowrap}.mail-bulk-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.mail-reviewed{color:#34d399!important;font-weight:700}.mail-addresses{font-size:12px;overflow-wrap:anywhere}.mail-review-dialog .mail-client-list:has(.mail-all){max-height:55vh}.mail-review-dialog .mail-preview table th{font-size:12px!important;padding:6px!important}
 
 .mail-row-actions{display:flex;gap:6px;white-space:nowrap}.mail-row-actions button{display:inline-flex;align-items:center;justify-content:center;width:35px;height:34px;padding:5px;color:#b6d4ff;background:#172538;border:1px solid #41536c;border-radius:7px}.mail-row-actions button:hover:not(:disabled){color:#fff;background:#31496a}.mail-detail-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.mail-detail-heading button{font-size:12px;padding:6px 8px}.mail-view-field{display:grid;grid-template-columns:65px minmax(0,1fr);gap:10px;border-bottom:1px solid #425169;padding:9px 0;overflow-wrap:anywhere}.mail-view-field strong{color:#9cb3ca}.mail-detail-actions{display:flex;gap:8px;flex-wrap:wrap}.mail-detail-actions button{display:inline-flex;align-items:center;gap:6px}.mail-review-grid{border:1px solid #425169;border-radius:9px;padding:14px;scroll-margin:12px}.mail-client-list thead{position:sticky;top:0;z-index:1;background:#1d283b}.mail-client-list th{white-space:nowrap}@media(max-width:700px){.mail-row-actions button{width:30px;height:30px}.mail-row-actions{gap:3px}.mail-view-field{grid-template-columns:50px minmax(0,1fr)}}
+
+/* Keep email selection compact without changing the generated email. */
+dialog.panel.mail-review-dialog{padding:12px!important}
+.mail-client-list{margin:6px 0 9px}
+.mail-client-list td,.mail-client-list th{padding:4px 7px;font-size:12px;line-height:1.25}
+.mail-review-dialog>label select{padding:7px 9px;margin:3px 0 7px;font-size:12px}
+.mail-row-actions button{width:30px;height:28px;padding:3px}
+.mail-bulk-actions{margin-bottom:8px;gap:8px}
+.mail-review-footer{padding-top:7px;margin-top:9px}
+.mail-review-dialog button{font-size:12px;padding:6px 9px;min-height:29px}
+.mail-review-grid{gap:10px;padding:9px}
+.mail-detail-actions{gap:5px}
+.mail-view-field{padding:6px 0}
+.mail-review-grid label{margin:5px 0}
+.mail-review-grid input,.mail-review-grid textarea{padding:6px;margin:3px 0 6px;font-size:12px}
+.mail-review-header h2{font-size:17px}
+.mail-review-dialog h3{font-size:14px}
