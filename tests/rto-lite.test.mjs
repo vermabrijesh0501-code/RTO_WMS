@@ -81,3 +81,29 @@ assert.equal((await denied('https://test.invalid/rest/v1/rpc/scan',init)).status
 assert.equal((await wrapped('https://test.invalid/auth/v1/token',init)).status,401);
 assert.equal(refreshCalls,1);
 console.log('Expired JWT retry and single-flight refresh checks passed.');
+
+// Gmail: use a synthetic PDF and mock authorization/API; never contact Gmail in tests.
+const {validClientId,emailAddresses,composeMime,gmailRaw,authorizeGmail,createGmailDraft,GMAIL_SCOPE}=await import('../src/rto/gmail.js');
+assert.equal(validClientId('123456789-test.apps.googleusercontent.com'),true);
+assert.equal(validClientId('not-a-client-id'),false);
+assert.equal(emailAddresses('a@example.invalid; b@example.invalid, a@example.invalid',true),'a@example.invalid, b@example.invalid');
+assert.throws(()=>emailAddresses('',true),/Notification Master/);
+assert.throws(()=>emailAddresses('a@example.invalid\r\nBcc: bad@example.invalid',true),/Notification Master/);
+const sampleMime=await composeMime({to:'test@example.invalid',cc:'ops@example.invalid',subject:'RTO report – टेस्ट',body:'Total received: 6',attachments:[{name:'RTO-000004-POD.pdf',blob:pod}],boundary:'rto-test'});
+assert.match(sampleMime,/To: test@example.invalid\r\nCc: ops@example.invalid/);
+assert.match(sampleMime,/filename="RTO-000004-POD.pdf"/);
+const part=sampleMime.split('Content-Disposition: attachment; filename="RTO-000004-POD.pdf"\r\n\r\n')[1].split('\r\n--rto-test--')[0];
+assert.deepEqual(Buffer.from(part.replace(/\r\n/g,''),'base64'),Buffer.from(await pod.arrayBuffer()));
+assert.equal(Buffer.from(gmailRaw(sampleMime),'base64url').toString(),sampleMime);
+await assert.rejects(composeMime({to:'test@example.invalid',subject:'test',body:'test',attachments:[{name:'bad.pdf',blob:new Blob(['not pdf'])}]}),/Invalid POD PDF/);
+let mockScope,apiCalls=0;
+const mockOAuth={initTokenClient:opts=>{mockScope=opts.scope;return {requestAccessToken:()=>opts.callback({access_token:'synthetic-token'})};},hasGrantedAllScopes:()=>true};
+assert.equal(await authorizeGmail(mockOAuth,'123456789-test.apps.googleusercontent.com'),'synthetic-token');
+assert.equal(mockScope,GMAIL_SCOPE);
+await assert.rejects(authorizeGmail({...mockOAuth,hasGrantedAllScopes:()=>false},'123456789-test.apps.googleusercontent.com'),/permission was not granted/);
+assert.equal(await createGmailDraft(sampleMime,'synthetic-token',async(url,init)=>{
+ apiCalls++;assert.equal(url,'https://gmail.googleapis.com/gmail/v1/users/me/drafts');assert.equal(init.method,'POST');assert.equal(init.headers.Authorization,'Bearer synthetic-token');assert.equal(Buffer.from(JSON.parse(init.body).message.raw,'base64url').toString(),sampleMime);return new Response(JSON.stringify({id:'mock-draft'}),{status:200});
+}), 'mock-draft');
+assert.equal(apiCalls,1);
+await assert.rejects(createGmailDraft(sampleMime,'synthetic-token',async()=>new Response('',{status:403})),/permission/);
+console.log('Gmail MIME, binary PDF, OAuth scope, draft-only API and error checks passed.');
