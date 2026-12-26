@@ -1,0 +1,53 @@
+/* The supplied Emiza logo is reused as-is; only the compact header viewport is cropped. */
+.branded-login{
+ background:radial-gradient(ellipse at 18% 45%,#183546 0,transparent 44%),radial-gradient(ellipse at 80% 80%,#292445 0,transparent 38%),#101624;
+ padding:24px;
+}
+.login-layout{
+ width:min(950px,100%);
+ display:grid;
+ grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+ align-items:stretch;
+ border:1px solid #35455d;
+ border-radius:24px;
+ overflow:hidden;
+ background:#131827;
+ box-shadow:0 24px 80px #070c1988;
+}
+.login-art{display:grid;place-items:center;min-width:0;background:#131827;padding:24px;}
+.login-art img{display:block;width:100%;max-width:460px;height:auto;aspect-ratio:1;object-fit:contain;}
+.login .login-card{
+ width:100%;min-width:0;margin:0;padding:46px 42px;
+ border:0;border-radius:0;border-left:1px solid #35455d;
+ background:linear-gradient(160deg,#1d293a,#141d2c);
+ display:flex;flex-direction:column;justify-content:center;
+}
+.login .login-card h1{font-size:2rem;letter-spacing:-.04em;margin:13px 0 6px;}
+.login-location{font-size:.72rem;font-weight:800;color:#64d8c7;letter-spacing:.07em;line-height:1.5;}
+.login-card form{margin-top:26px}
+.login-card label{display:block;margin-bottom:5px;color:#d0dbe9;font-size:.86rem}
+.login-card input{margin:0 0 16px;background:#101a29;border-color:#435472}
+.login-card button.primary{background:linear-gradient(120deg,#087e75,#1a968b);border-color:#28b5a4;padding:12px;box-shadow:0 4px 18px #0d94882a}
+.login-card #magicLink{margin-top:9px;background:#1e3044}
+.login-card #loginError:not(:empty){margin-top:14px}
+.topbar{background:linear-gradient(100deg,#172337,#1e293b 65%,#192639);border-bottom-color:#38536a}
+.top-brand{gap:9px;flex-shrink:0;min-width:0}
+.top-brand .emiza-wordmark{font-size:1.17rem;font-weight:850;letter-spacing:-.02em;white-space:nowrap;}
+.top-brand .emiza-wordmark span{color:#59d5bf}
+.brand-mark.emiza-mark{
+ width:43px;height:43px;flex:0 0 43px;position:relative;
+ display:block;overflow:hidden;border-radius:50%;
+ background:#131827;border:1px solid #347c86;box-shadow:0 0 10px #39d6c127;
+}
+.emiza-mark img{position:absolute;width:160%;height:160%;max-width:none;left:-30%;top:-21%;object-fit:contain;}
+@media(max-width:760px){
+ .branded-login{padding:16px;min-height:100svh}
+ .login-layout{grid-template-columns:1fr;width:min(440px,100%);border-radius:18px}
+ .login-art{padding:8px 12px 0}
+ .login-art img{width:min(220px,65vw)}
+ .login .login-card{padding:20px 24px 25px;border-left:0;border-top:1px solid #35455d}
+ .login .login-card h1{font-size:1.6rem;margin:7px 0 5px}
+ .login-card form{margin-top:16px}
+ .brand-mark.emiza-mark{width:38px;height:38px;flex-basis:38px}
+}
+@media(max-width:430px){.login-art img{width:174px}.login .login-card{padding:15px 19px 19px}.login-card input{margin-bottom:12px}}
