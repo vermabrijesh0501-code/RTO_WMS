@@ -1,3 +1,4 @@
+import {showBackupSettings} from './backup-settings.js';
 import {mountRangePicker} from './range-picker.js';
 import './range-picker.css';
 import {reportSelection,reportGroups} from './report-filters.js';
@@ -379,6 +380,6 @@ async function dailyMailSettings(){
   };
  }catch(e){authStatus.textContent=e.message;}
 }
-function renderAdmin(initial='client'){if(!allow('masters')){note('Admin access required.','error');return;}return renderMasters({container:$('content'),sb,rpc,note,download,loadMasters,initial,canManageUsers:member.role==='admin',busy:async(fn,rethrow=false)=>{if(inFlight){if(rethrow)throw Error('Wait for the current operation.');return;}inFlight=true;try{await fn();}catch(e){if(rethrow)throw e;note(e.message,'error');}finally{inFlight=false;}}});}
+function renderAdmin(initial='client'){if(!allow('masters')){note('Admin access required.','error');return;}return renderMasters({container:$('content'),sb,rpc,note,download,loadMasters,initial,canManageUsers:member.role==='admin',onBackup:member.role==='admin'?()=>showBackupSettings(sb):null,busy:async(fn,rethrow=false)=>{if(inFlight){if(rethrow)throw Error('Wait for the current operation.');return;}inFlight=true;try{await fn();}catch(e){if(rethrow)throw e;note(e.message,'error');}finally{inFlight=false;}}});}
 function renderUsers(){return renderAdmin('user');}
 if(!sb)renderLogin();else{sb.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'){loginGeneration++;session=null;member=null;renderLogin();}else if(event==='TOKEN_REFRESHED'&&s)session=s;});sb.auth.getSession().then(({data,error})=>error?renderLogin(error.message):initialize(data.session)).catch(e=>renderLogin(e.message));}
