@@ -1,5 +1,6 @@
 import {showBackupSettings} from './backup-settings.js';
 import {awbIssue} from './awb-validation.js';
+import {createScanFeedback} from './scan-feedback.js';
 import {mountRangePicker} from './range-picker.js';
 import './range-picker.css';
 import {reportSelection,reportGroups} from './report-filters.js';
@@ -46,7 +47,8 @@ function getPending(){try{return JSON.parse(localStorage.getItem(pendingKey())||
 function savePending(p){localStorage.setItem(pendingKey(),JSON.stringify(p));}
 function clearPending(){localStorage.removeItem(pendingKey());}
 function download(blob,name){const a=document.createElement('a');const link=URL.createObjectURL(blob);a.href=link;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(link),30000);}
-function beep(ok){try{const ctx=new AudioContext(),o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=ok?1047:220;g.gain.value=.12;o.start();o.stop(ctx.currentTime+.15);o.onended=()=>ctx.close();}catch{}}
+const scanFeedback=createScanFeedback();
+const beep=ok=>scanFeedback.play(ok);
 function renderLogin(message=''){
  document.onkeydown=null;dashCache=null;stopLive();root.innerHTML=`<div class="login branded-login"><div class="login-layout"><div class="login-art"><img src="${emizaLogo}" alt="Emiza WMS — Warehouse Management System" width="1024" height="1024"></div><section class="panel login-card"><p class="login-location">SAIDHARA WAREHOUSE · RTO OPERATIONS</p><h1>Sign in</h1><p class="muted">Use your approved warehouse account.</p><form id="login"><label for="email">Email address</label><input id="email" type="email" autocomplete="username" required><label for="pass">Password</label><input id="pass" type="password" autocomplete="current-password" required><button type="submit" class="primary" ${sb?'':'disabled'}>Sign in</button><button type="button" id="magicLink" ${sb?'':'disabled'}>Email me a sign-in link</button></form><p id="loginError" class="error" role="alert">${esc(message||(!sb?'Cloud configuration missing. Ask your administrator to configure the Cloudflare build.':''))}</p></section></div></div>`;
  $('magicLink').onclick=async()=>{const input=$('email');if(!input.reportValidity())return;const btn=$('magicLink');btn.disabled=true;$('loginError').textContent='Sending sign-in link…';try{const {error}=await sb.auth.signInWithOtp({email:input.value.trim(),options:{shouldCreateUser:false,emailRedirectTo:'https://rto-wms.pages.dev/'}});if(error)throw error;$('loginError').textContent='Check your email for the secure sign-in link. Open it in your browser.';}catch(e){$('loginError').textContent=e.message;}finally{btn.disabled=false;}};
@@ -225,7 +227,7 @@ function rejectAWB(reason){
  if($('freeze'))$('freeze').disabled=false;
 }
 function editShipment(id){if(!allow('edit_awb'))return;if(inFlight||podBusy||getPending())return;const row=[...lastRows,...recentRows].find(r=>r.id===id);if(!row||active.status!=='open')return;const dlg=document.createElement('dialog');dlg.className='panel';dlg.innerHTML=`<form><h2>Update shipment status</h2><p>AWB: ${esc(row.awb)}</p><label>Condition<select name="condition">${[...new Set([...scanRemarks(),row.remark])].map(r=>`<option ${r===row.remark?'selected':''}>${r}</option>`).join('')}</select></label><div class="actions"><button class="primary">Save status</button><button type="button" data-cancel>Cancel</button></div><p role="status"></p></form>`;document.body.append(dlg);dlg.addEventListener('close',()=>{dlg.remove();$('awb')?.focus();});dlg.querySelector('[data-cancel]').onclick=()=>dlg.close();dlg.querySelector('form').onsubmit=async e=>{e.preventDefault();if(inFlight)return;inFlight=true;epoch++;const btn=dlg.querySelector('button');btn.disabled=true;try{await rpc('edit_remark',{p_scan:id,p_remark:e.target.elements.condition.value,p_previous:row.remark});dashCache=null;dlg.close();note('Shipment status updated.','ok');}catch(err){dlg.querySelector('[role=status]').textContent=err.message;}finally{inFlight=false;btn.disabled=false;refresh();}};dlg.showModal();}
-async function submitScan(e){e.preventDefault();if(!allow('scan_awb')||inFlight)return;const id=active.id;let p=getPending();if(p&&p.batch!==id){note('Pending scan belongs to another batch.','error');return;}if(!p){const awb=normalizeAWB($('awb').value);if(!awb)return;
+async function submitScan(e){e.preventDefault();if(!allow('scan_awb')||inFlight)return;scanFeedback.prime();const id=active.id;let p=getPending();if(p&&p.batch!==id){note('Pending scan belongs to another batch.','error');return;}if(!p){const awb=normalizeAWB($('awb').value);if(!awb)return;
  const courier=masters.find(m=>m.id===active.courier_id);
  if(courier?.awb_validation_active&&awbIssue(awb,courier.awb_patterns||[])){
   inFlight=true;$('awb').readOnly=true;$('scanBtn').disabled=true;

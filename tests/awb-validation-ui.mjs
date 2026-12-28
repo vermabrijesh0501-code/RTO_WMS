@@ -14,7 +14,7 @@ try{
  let scans=[],scanCalls=0;
  await page.addInitScript(({token,user})=>{
   localStorage.setItem('sb-eedwyalkdzodoualfjlq-auth-token',JSON.stringify({access_token:token,refresh_token:'mock',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user}));
-  window.__tones=[];window.AudioContext=class{constructor(){this.destination={};this.currentTime=0;}createOscillator(){return {frequency:{value:0},connect(){},start(){window.__tones.push(this.frequency.value)},stop(){this.onended?.()}}}createGain(){return {gain:{value:0},connect(){}}}close(){}};
+  window.__tones=[];window.AudioContext=class{constructor(){this.destination={};this.currentTime=0;}createOscillator(){return {frequency:{value:0},connect(){},start(){window.__tones.push(this.frequency.value)},stop(){this.onended?.()}}}createGain(){return {gain:{value:0,setValueAtTime(){},linearRampToValueAtTime(){}},connect(){},disconnect(){}}}close(){}};
  },{token,user});
  await page.route('https://eedwyalkdzodoualfjlq.supabase.co/**',async route=>{
   const u=new URL(route.request().url()),path=u.pathname;let data;
@@ -42,7 +42,7 @@ try{
  assert.equal(scanCalls,1);assert.equal(await page.locator('#serverCount').innerText(),'0');assert.equal(await page.locator('#awb').inputValue(),'');
  await submit('00000000001');
  await page.waitForFunction(()=>document.getElementById('serverCount')?.textContent==='1');
- assert.equal(scanCalls,2);assert.deepEqual(await page.evaluate(()=>window.__tones),[220,220,1047]);
+ assert.equal(scanCalls,2);assert.deepEqual(await page.evaluate(()=>window.__tones),[660,480,660,480,1047]);
  await page.locator('#back').click();await page.locator('#navAdmin').click();await page.locator('[data-tab="courier"]').click();await page.locator('[data-awb-rule]').click();
  await page.locator('[name="sample"]').fill('00000000001');assert.equal(await page.locator('[data-test]').textContent(),'Accepted format');
  await page.locator('[data-review]').click();await page.getByText('1 suspicious historical scans').waitFor();
