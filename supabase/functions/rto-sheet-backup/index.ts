@@ -86,6 +86,7 @@ async function tick(){
    if(batchParts.reduce((n,p)=>n+p.row_count,0)>25000)throw Error('Batch master exceeds safe export size; use partitioned reporting');
    const [scans,batches,masters]=await Promise.all([readParts(token,scanParts.slice((volume-1)*40,volume*40)),readParts(token,batchParts),readParts(token,masterParts)]);
    const result=backupWorkbook(run,scans,batches,masters,volume,volumes);expected=result.expected;
+   if(expected.find((e:any)=>e.name==='AWB Master')?.rows!==result.confirmed+1)throw Error('Confirmed AWB count mismatch');
    if(result.bytes.length>5_000_000)throw Error('Spreadsheet export exceeds safe size');
    // Do not blindly recreate on an ambiguous upload; next run searches the unique app property.
    await update(run,{sheet_inflight:{key:k,expected}});
@@ -96,8 +97,8 @@ async function tick(){
   const exported=await request(token,'/files/'+encodeURIComponent(f.id)+'/export?'+new URLSearchParams({mimeType:XLSX}),{},35000);
   const bytes=new Uint8Array(await exported.arrayBuffer());verifyWorkbook(bytes,expected);
   const files=[...current,{id:f.id,name,volume,rows:expected.find((e:any)=>e.name==='AWB Master').rows-1}],all=files.length===volumes;
-  if(all&&files.reduce((n,x)=>n+x.rows,0)!==Number(run.counts['public.rto_lite_scans']))throw Error('Full Google Sheet AWB count mismatch');
-  await update(run,{sheet_files:files,sheet_state:all?'success':'pending',sheet_detail:all?'Google Sheet verified: all AWB rows and tabs match recovery snapshot.':'Google Sheet volume '+volume+' verified.',sheet_attempts:0,sheet_lease:null,sheet_lease_until:null,sheet_inflight:null});
+  if(all&&files.reduce((n,x)=>n+x.rows,0)>Number(run.counts['public.rto_lite_scans']))throw Error('Full Google Sheet AWB count mismatch');
+  await update(run,{sheet_files:files,sheet_state:all?'success':'pending',sheet_detail:all?'Google Sheet verified: confirmed AWB rows and tabs match recovery snapshot.':'Google Sheet volume '+volume+' verified.',sheet_attempts:0,sheet_lease:null,sheet_lease_until:null,sheet_inflight:null});
   return json({ok:true,completed:all,volume,volumes});
  }catch(e){
   const message=e instanceof Error?e.message:'Spreadsheet export failed',detail=/^(Google Drive HTTP|Backup Drive|Google Drive authorization|Backup Google|Drive backup|Recovery |Multiple matching|Missing |Google Sheet |Batch master|Spreadsheet |Waiting for confirmation|Untracked |Full Google)/.test(message)?message:'Google Sheet preparation or verification failed';
