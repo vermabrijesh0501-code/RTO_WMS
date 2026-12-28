@@ -252,3 +252,12 @@ assert.throws(()=>reportSelection('multiple','','',[]));
 const groupStats=reportGroups([{id:'a',receipt_date:'2026-12-25',client_id:'x',client_name:'Account X',courier_id:'y',courier_name:'Courier Y',status:'closed',received:2},{id:'b',receipt_date:'2026-12-28',client_id:'x',client_name:'Account X',courier_id:'z',courier_name:'Courier Z',status:'awaiting_pod',received:3}],{a:{Good:1,Damage:1},b:{Good:2,'Open Box':1}});
 assert.equal(groupStats.total.received,5);assert.equal(groupStats.total.conditions.Good,3);assert.equal(groupStats.total.pending,1);assert.equal(groupStats.account[0].received,5);assert.equal(groupStats.courier.length,2);assert.equal(groupStats.accountDate.length,2);assert.equal(groupStats.courierDate.length,2);
 console.log('Report filter validation and date/account/courier QC breakdown passed.');
+
+const {validRange}=await import('../src/rto/range-picker.js');
+assert.deepEqual(dateRange('thismonth','2026-12-28'),{start:'2026-12-01',end:'2026-12-28'});
+assert.deepEqual(dateRange('lastmonth','2027-01-01'),{start:'2026-12-01',end:'2026-12-31'});
+assert.deepEqual(dateRange('lastmonth','2028-03-01'),{start:'2028-02-01',end:'2028-02-29'});
+assert.equal(validRange('2026-12-25','2026-12-25','2026-12-28'),true);
+assert.equal(validRange('2026-12-29','2026-12-29','2026-12-28'),false);
+assert.equal(validRange('2026-01-01','2026-12-28','2026-12-28'),false);
+console.log('Unified calendar presets, leap month and custom range validation passed.');

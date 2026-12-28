@@ -1,0 +1,20 @@
+.range-picker{min-width:0;display:inline-block;vertical-align:middle}
+.range-trigger{display:flex;justify-content:space-between;align-items:center;width:100%;gap:6px;white-space:nowrap;background:#17243a;border:1px solid #40516a;color:#e2e8f0;border-radius:8px;padding:7px 9px;min-height:30px;font-size:11px;text-align:left}
+.range-caption{overflow:hidden;text-overflow:ellipsis}
+.range-dialog{width:min(390px,calc(100vw - 22px));max-width:100%;border:1px solid #40516a;background:#1e293b;color:#e2e8f0;padding:12px;border-radius:12px;box-shadow:0 12px 45px #0009}
+.range-dialog::backdrop{background:#0b112080}
+.range-head,.range-calendar-head,.range-footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.range-head strong,.range-month{font-size:13px}
+.range-dialog button{min-height:0;padding:5px 8px;font-size:11px}
+.range-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+.range-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.range-fields label{font-size:11px;color:#a1aec3;min-width:0}
+.range-fields input{width:100%;font-size:12px;padding:6px;min-height:30px}
+.range-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;margin:7px 0}
+.range-weekday{font-size:10px;color:#94a3b8;padding:4px}
+.range-calendar button{font-size:12px;border-radius:5px;min-height:29px;background:#17243a;border:1px solid transparent;color:#e2e8f0}
+.range-calendar button.range-in{background:#44316d;color:#e9d5ff}
+.range-calendar button.range-edge{background:#8b5cf6;color:#fff}
+.range-calendar button:disabled{opacity:.35;cursor:not-allowed}
+.range-error{min-height:14px;color:#fda4af;font-size:11px;margin:3px 0}
+.range-footer{justify-content:flex-end}

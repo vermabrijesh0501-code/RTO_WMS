@@ -1,0 +1,76 @@
+/* Compact operational layout; no duplicated account panel or live feed. */
+#dashboardRoot .legacy-heading{padding:2px 0 7px;margin-bottom:8px;gap:7px}
+#dashboardRoot .legacy-heading h1{font-size:1.25rem;margin:0}
+#dashboardRoot .dashboard-tabs{margin-top:5px}
+#dashboardRoot .dashboard-actions{gap:5px}
+#dashboardRoot .dashboard-actions button{padding:6px 10px;min-height:30px;font-size:11px}
+#dashboardRoot .legacy-card-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#dashboardRoot .legacy-card{min-height:112px;padding:10px;border-radius:9px}
+#dashboardRoot .legacy-card>strong{margin-top:8px;font-size:1.65rem}
+#dashboardRoot .legacy-card p{margin:3px 0;font-size:11px;line-height:1.2}
+#dashboardRoot .card-label{font-size:10px;line-height:1.1}
+#dashboardRoot .card-icon{width:24px;height:24px;top:8px;right:8px;font-size:14px}
+#dashboardRoot .progress-label{margin-top:6px;font-size:10px}
+#dashboardRoot .progress{height:5px}
+#dashboardRoot #dashCourierList .batch{padding:3px 0;font-size:10px;gap:4px}
+#dashboardRoot #dashCourierList .sub{display:none}
+#dashboardRoot .dashboard-panels{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:7px;margin-top:7px}
+#dashboardRoot .dashboard-panels>.legacy-panel{min-width:0;margin:0;padding:10px;border-radius:9px}
+#dashboardRoot .legacy-panel h2{font-size:13px;margin:0}
+#dashboardRoot .legacy-panel-head{align-items:center;gap:5px}
+#dashboardRoot .legacy-panel-head p{font-size:10px;margin:2px 0}
+#dashboardRoot .weekly-controls{gap:5px;font-size:10px}
+#dashboardRoot .weekly-week{padding:0 4px;min-height:24px}
+#dashboardRoot .weekly-week select{font-size:10px;max-width:132px}
+#dashboardRoot .weekly-total{font-size:10px;margin-left:0}
+#dashboardRoot .weekly-chart{padding-top:34px;min-height:152px}
+#dashboardRoot .weekly-axis,#dashboardRoot .weekly-grid,#dashboardRoot .weekly-bar-slot{height:90px}
+#dashboardRoot .weekly-legend{margin-top:2px}
+#dashboardRoot .hour-chart{height:150px;margin:8px 0 0}
+#dashboardRoot .account-mini{display:grid;grid-template-columns:minmax(0,1fr) 94px;grid-template-rows:auto minmax(0,1fr);align-items:center;column-gap:9px}
+#dashboardRoot .account-mini .legacy-panel-head{grid-column:1/-1}
+#dashboardRoot .account-mini #dashboardAccountFilter{font-size:10px;max-width:55%;padding:4px 6px;min-height:25px;margin:0}
+#dashboardRoot #dashClientMini{display:block;max-height:102px;overflow:auto;margin:4px 0 0}
+#dashboardRoot .account-mini-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 3px;border-bottom:1px solid #334155;font-size:10px}
+#dashboardRoot .account-mini-row span{display:block;background:none;border:0;margin:0;padding:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dashboardRoot .account-mini-row strong{white-space:nowrap;font-weight:600}
+#dashboardRoot .donut{width:88px;height:88px;margin:4px auto}
+#dashboardRoot .donut:before{inset:9px}
+#dashboardRoot .donut b{font-size:17px}
+#dashboardRoot .donut small{font-size:9px}
+#dashboardRoot .qc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:7px 0 0}
+#dashboardRoot .qc-grid span{padding:5px 6px;font-size:10px;border-radius:5px}
+#reportRoot{display:grid;gap:7px}
+#reportRoot>.panel{margin:0;padding:10px;border-radius:9px;min-width:0}
+#reportRoot .sectionhead{margin:0 0 6px;gap:5px}
+#reportRoot h2{font-size:15px;margin:0}
+#reportRoot h3{font-size:13px;margin:0}
+#reportRoot .report-filter-grid{grid-template-columns:minmax(220px,1.4fr) repeat(3,minmax(0,1fr));gap:7px;align-items:end}
+#reportRoot .report-range-field{min-width:0;font-size:11px;color:#a1aec3}
+#reportRoot .report-range-field .range-picker{display:block;margin-top:4px}
+#reportRoot .report-filter-grid label{font-size:11px}
+#reportRoot .report-filter-grid select{padding:6px 8px;min-height:30px;font-size:11px;margin:4px 0 0}
+#reportRoot .metrics{margin:5px 0;gap:5px;grid-template-columns:repeat(5,minmax(0,1fr))}
+#reportRoot .metric{padding:5px 8px;min-height:0;border-radius:7px}
+#reportRoot .metric small{font-size:10px}
+#reportRoot .metric strong{font-size:18px;line-height:1.2}
+#reportRoot .report-qc-metrics{gap:5px}
+#reportRoot .report-qc-metrics .metric strong{font-size:15px}
+#reportRoot #reportApplied{font-size:10px;margin:4px 0}
+#reportRoot #reportQCNote{font-size:10px;margin:3px 0}
+#reportRoot .actions{gap:5px;margin:5px 0 0}
+#reportRoot .actions button,#reportRoot #reloadReport{padding:5px 8px;min-height:27px;font-size:11px}
+#reportRoot .report-summary-tabs{margin:4px 0;gap:4px}
+#reportRoot .report-summary-tabs button{padding:4px 7px;font-size:10px;min-height:26px}
+#reportRoot .report-summary-table{max-height:240px}
+#reportRoot .report-summary-table table{min-width:0;width:100%;font-size:10px;white-space:normal}
+#reportRoot .report-summary-table th,#reportRoot .report-summary-table td{padding:4px 5px;line-height:1.18}
+#reportRoot .report-summary-table th:first-child,#reportRoot .report-summary-table td:first-child{min-width:105px;max-width:180px;overflow-wrap:anywhere}
+#reportRoot .compact-disclosure summary{cursor:pointer;font-weight:600;font-size:12px;color:#dbeafe}
+#reportRoot .compact-disclosure[open] summary{margin-bottom:8px}
+#reportRoot .dense-batch-wrap{max-height:310px}
+#reportRoot .dense-batch-table td,#reportRoot .dense-batch-table th{padding:4px 6px}
+#reportRoot .dense-batch-actions button{padding:4px 6px;min-height:24px;font-size:10px}
+#closedDateLabel[hidden]{display:none!important}
+@media(max-width:1100px){#dashboardRoot .legacy-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#dashboardRoot .dashboard-panels{grid-template-columns:minmax(0,1fr)}#reportRoot .report-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){#reportRoot .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#reportRoot .report-qc-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}#reportRoot .report-filter-grid{grid-template-columns:1fr 1fr}#reportRoot .report-summary-table table{min-width:720px}#dashboardRoot .weekly-plot{min-width:400px}#reportRoot .report-range-field{grid-column:1/-1}}

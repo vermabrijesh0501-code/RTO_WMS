@@ -4,6 +4,9 @@ export function dateRange(mode,today,start,end){
  const shift=n=>{const d=new Date(today+'T12:00:00+05:30');d.setUTCDate(d.getUTCDate()+n);return istDate(d);};
  if(mode==='all')return {start:null,end:null};
  if(mode==='yesterday')return {start:shift(-1),end:shift(-1)};
+ if(mode==='thismonth')return {start:today.slice(0,7)+'-01',end:today};
+ if(mode==='lastmonth'){const [y,m]=today.split('-').map(Number),iso=d=>d.toISOString().slice(0,10);return {start:iso(new Date(Date.UTC(y,m-2,1))),end:iso(new Date(Date.UTC(y,m-1,0)))};}
+
  if(mode==='specific')return {start:start||today,end:start||today};
  if(mode==='custom')return {start:start||today,end:end||today};
  const days={last7:7,last30:30,last60:60,last90:90}[mode]||1;
