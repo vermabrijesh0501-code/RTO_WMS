@@ -278,3 +278,18 @@ const selectableMasterRows=[{id:'active',kind:'client',active:true},{id:'inactiv
 assert.deepEqual(activeClients(selectableMasterRows).map(m=>m.id),['active']);
 selectableMasterRows[1].active=true;
 assert.deepEqual(activeClients(selectableMasterRows).map(m=>m.id),['active','inactive']);
+
+// Courier format masks: strict lengths, literals, alternate shapes, no truncation.
+const {awbIssue,parseAWBMasks,validAWBMask}=await import('../src/rto/awb-validation.js');
+assert.equal(awbIssue('mysr1234567890',['AAAA9999999999']),'');
+assert.equal(awbIssue('GS1234567890',['GS:9999999999']),'');
+assert.match(awbIssue('GS123456789012345678901234567890',['GS:9999999999']),/8–20/);
+assert.match(awbIssue('GS1234-67890',['GS:9999999999']),/Only letters/);
+assert.match(awbIssue('FMPC1234567890',['GS:9999999999']),/selected courier/);
+assert.equal(awbIssue('00000000000',['99999999999']),'');
+assert.equal(awbIssue('00000000000',[]),'');
+assert.equal(awbIssue('KEKKA123456',['999999999999999','KEKKA:999999']),'');
+assert.deepEqual(parseAWBMasks('gs:9999999999\nGS:9999999999'),['GS:9999999999']);
+assert.equal(validAWBMask('(.+)+'),false);
+assert.throws(()=>parseAWBMasks('A{999}'),/Maximum 40/);
+console.log('Courier AWB validation tests passed.');
