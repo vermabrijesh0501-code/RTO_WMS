@@ -261,3 +261,14 @@ assert.equal(validRange('2026-12-25','2026-12-25','2026-12-28'),true);
 assert.equal(validRange('2026-12-29','2026-12-29','2026-12-28'),false);
 assert.equal(validRange('2026-01-01','2026-12-28','2026-12-28'),false);
 console.log('Unified calendar presets, leap month and custom range validation passed.');
+
+const {collectMailRows}=await import('../src/rto/mail-report.js');
+const mailRangeRows=await collectMailRows({start:'2026-12-25',end:'2026-12-27'},async d=>[{...dailyRows[0],scanned_at:d+'T06:00:00Z'},{...dailyRows.at(-1),scanned_at:d+'T06:00:00Z'}],'A');
+assert.equal(mailRangeRows.length,3);
+const period=reportRows('2026-12-25 to 2026-12-27',mailRangeRows);
+assert.deepEqual(period.detail.slice(1).map(r=>r[0]),['2026-12-25','2026-12-26','2026-12-27']);
+assert.equal(period.summary.length,5);
+assert.match(mailPlan('2026-12-25 to 2026-12-27',mailRangeRows,configs)[0].subject,/Period Report.*2026-12-25 to 2026-12-27/);
+assert.deepEqual(dateRange('last30','2026-12-28'),{start:'2026-11-29',end:'2026-12-28'});
+await assert.rejects(collectMailRows({start:'2026-12-25',end:'2026-12-26'},async()=>null),/access denied/);
+console.log('Mail period collection, client isolation, actual AWB dates and Last 30 Days passed.');

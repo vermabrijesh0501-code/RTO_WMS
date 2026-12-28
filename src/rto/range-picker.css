@@ -6,7 +6,7 @@
 .range-head,.range-calendar-head,.range-footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .range-head strong,.range-month{font-size:13px}
 .range-dialog button{min-height:0;padding:5px 8px;font-size:11px}
-.range-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+.range-presets{position:fixed;inset:auto;margin:0;padding:6px;width:162px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:#1e293b;color:#e2e8f0;border:1px solid #40516a;border-radius:8px;box-shadow:0 10px 28px #0007}.range-presets:popover-open{display:grid;grid-template-columns:1fr;gap:4px}.range-presets button{min-height:28px;padding:5px 8px;font-size:11px;line-height:1.2;background:#22354e;color:#e2e8f0;border:1px solid #34465f;border-radius:5px;text-align:left}.range-presets button:hover,.range-presets button:focus-visible{background:#6946c5;color:white}
 .range-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 .range-fields label{font-size:11px;color:#a1aec3;min-width:0}
 .range-fields input{width:100%;font-size:12px;padding:6px;min-height:30px}
