@@ -82,10 +82,10 @@ async function tick(){
   if(f&&!expected)throw Error('Untracked Google Sheet exists; inspect folder');
   if(!f){
    if(run.sheet_inflight)throw Error('Waiting for confirmation of previous Google Sheet creation');
-   const batchParts=parts.filter(p=>p.source==='public.rto_lite_batches'),masterParts=parts.filter(p=>p.source==='public.rto_lite_masters');
+   const batchParts=parts.filter(p=>p.source==='public.rto_lite_batches');
    if(batchParts.reduce((n,p)=>n+p.row_count,0)>25000)throw Error('Batch master exceeds safe export size; use partitioned reporting');
-   const [scans,batches,masters]=await Promise.all([readParts(token,scanParts.slice((volume-1)*40,volume*40)),readParts(token,batchParts),readParts(token,masterParts)]);
-   const result=backupWorkbook(run,scans,batches,masters,volume,volumes);expected=result.expected;
+   const [scans,batches]=await Promise.all([readParts(token,scanParts.slice((volume-1)*40,volume*40)),readParts(token,batchParts)]);
+   const result=backupWorkbook(run,scans,batches,volume,volumes);expected=result.expected;
    if(expected.find((e:any)=>e.name==='AWB Master')?.rows!==result.confirmed+1)throw Error('Confirmed AWB count mismatch');
    if(result.bytes.length>5_000_000)throw Error('Spreadsheet export exceeds safe size');
    // Do not blindly recreate on an ambiguous upload; next run searches the unique app property.

@@ -9,7 +9,7 @@ function sheet(rows,widths){
  const header=rows[0].length;
  return declaration+'<worksheet xmlns="'+ns+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+rows.map((row,r)=>'<row r="'+(r+1)+'">'+row.map((v,c)=>typeof v==='number'&&Number.isFinite(v)?'<c r="'+col(c)+(r+1)+'"'+(r===0?' s="1"':'')+'><v>'+v+'</v></c>':'<c r="'+col(c)+(r+1)+'" t="inlineStr"'+(r===0?' s="1"':'')+'><is><t xml:space="preserve">'+xml(v)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData><autoFilter ref="A1:'+col(header-1)+rows.length+'"/></worksheet>';
 }
-export function backupWorkbook(run,scans,batches,masters,volume,totalVolumes){
+export function backupWorkbook(run,scans,batches,volume,totalVolumes){
  const map=new Map(batches.map(b=>[b.id,b])),groups=new Map();let confirmed=0;
  const detail=[['Scan Date IST','Scan Time IST','AWB Number','Batch No.','Account Name','Courier','Dock','Vehicle','Condition','Scan Validity','Batch Status','Operator','Receipt Date','Scan ID']];
  for(const s of scans){
@@ -23,9 +23,7 @@ export function backupWorkbook(run,scans,batches,masters,volume,totalVolumes){
  }
  const summary=[['Scan Date IST','Account Name','Courier','Confirmed','Good','Damage','Open Box','Damage Box','Other Conditions'],...[...groups.values()].sort((a,b)=>String(a[0]).localeCompare(String(b[0]))||String(a[1]).localeCompare(String(b[1]))||String(a[2]).localeCompare(String(b[2])))];
  summary.push(['TOTAL CONFIRMED','','',confirmed,...[4,5,6,7,8].map(i=>[...groups.values()].reduce((n,g)=>n+g[i],0))],['Snapshot IST',ist(run.snapshot_at),'Volume '+volume+' / '+totalVolumes]);
- const batchRows=[['Batch No.','Receipt Date','Account Name','Courier','Dock','Vehicle','Received','Batch Status','Created IST','Closed IST','Batch ID'],...batches.filter(b=>b.status!=='deleted').map(b=>[batchNo(b),b.receipt_date,b.client_name,b.courier_name,b.dock_no||'',b.vehicle||'',Number(b.received||0),b.status,ist(b.created_at),ist(b.closed_at),b.id])];
- const masterRows=kind=>[['Code','Name','Category','Status','Email','Contact','CC','From Email','Master ID'],...masters.filter(m=>m.kind===kind).map(m=>[m.code,m.name,m.category,m.on_hold?'On Hold':m.active?'Active':'Inactive',m.email,m.contact,m.cc,m.from_email,m.id])];
- const tabs=[['Dashboard',summary,[24,36,24,16,14,14,14,16,20]],['AWB Master',detail,[19,18,32,18,36,23,10,18,20,20,18,24,19,38]],['Batch Master',batchRows,[18,19,36,23,10,18,14,18,24,24,38]],['Client Master',masterRows('client'),[18,36,30,16,36,24,36,36,38]],['Courier Master',masterRows('courier'),[18,36,30,16,36,24,36,36,38]],['Condition Master',masterRows('condition'),[18,36,30,16,36,24,36,36,38]],['Warehouse Master',masterRows('warehouse'),[18,36,30,16,36,24,36,36,38]]];
+ const tabs=[['Dashboard',summary,[24,36,24,16,14,14,14,16,20]],['AWB Master',detail,[19,18,32,18,36,23,10,18,20,20,18,24,19,38]]];
  const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
  const files={
  '[Content_Types].xml':declaration+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+tabs.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>',
