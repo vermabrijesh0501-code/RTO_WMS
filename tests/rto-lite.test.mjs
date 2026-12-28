@@ -300,6 +300,6 @@ const tones=[],vibrations=[],gains=[];
 const audioMock={state:'running',currentTime:10,destination:{},createOscillator(){const o={frequency:{value:0},connect(){},disconnect(){},start(at){this.started=at;tones.push(this)},stop(at){this.stopped=at}};return o;},createGain(){return {connect(){},disconnect(){},gain:{setValueAtTime(){},linearRampToValueAtTime(value){gains.push(value)}}}}};
 const feedback=createScanFeedback({audioContext:()=>audioMock,vibrate:p=>vibrations.push(p)});
 feedback.prime();feedback.play(true);assert.equal(tones[0].frequency.value,1047);assert.equal(tones.length,1);assert.equal(vibrations.length,0);
-feedback.play(false);assert.equal(tones.length,3);assert.deepEqual(tones.slice(1).map(o=>o.frequency.value),[660,480]);assert.ok(Math.abs(tones[1].stopped-tones[1].started-.35)<1e-6);assert.ok(Math.abs(tones[2].started-tones[1].stopped-.12)<1e-6);assert.deepEqual(vibrations,[[350,120,350]]);assert.ok(gains.includes(.48));
+feedback.play(false);assert.equal(tones.length,3);assert.deepEqual(tones.slice(1).map(o=>o.frequency.value),[660,480]);assert.ok(Math.abs(tones[1].stopped-tones[1].started-.35)<1e-6);assert.ok(Math.abs(tones[2].started-tones[1].stopped-.12)<1e-6);assert.deepEqual(vibrations,[[440,120,440]]);assert.ok(gains.includes(.48));
 const unsupported=createScanFeedback({audioContext:()=>{throw Error('unavailable')},vibrate:()=>{throw Error('unavailable')}});assert.doesNotThrow(()=>unsupported.play(false));
 console.log('Scan feedback double beep duration, louder envelope and vibration fallback passed.');

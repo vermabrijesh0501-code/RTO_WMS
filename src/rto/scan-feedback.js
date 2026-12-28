@@ -11,7 +11,7 @@ export function createScanFeedback({
   }catch{}
  }
  function play(ok){
-  if(!ok){try{vibrate([350,120,350]);}catch{}}
+  if(!ok){try{vibrate([440,120,440]);}catch{}}
   prime();
   if(!ctx)return;
   try{
