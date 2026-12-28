@@ -227,13 +227,19 @@ assert.equal(latestCourierVehicle(history,'delhivery','2026-12-27'),'');
 assert.equal(latestCourierVehicle(history,'delhivery','2026-12-25'),'MH04XY1234');
 console.log('Courier vehicle suggestions: latest valid confirmed batch, date isolation, deleted/invalid entries excluded.');
 
+
 const {weekRanges,stripStats}=await import('../src/rto/weekly-strip.js');
-const week4=weekRanges('2026-12')[3];
-assert.equal(week4.start,'2026-12-22');assert.equal(week4.end,'2026-12-28');
-assert.equal(weekRanges('2026-12')[4].dates.length,3);
-assert.equal(weekRanges('2028-02')[4].dates.length,1);
-const selectedDates=new Set(['2026-12-25','2026-12-26','2026-12-27']);
-const strip=stripStats(week4.dates,{'2026-12-25':1500,'2026-12-26':1700,'2026-12-27':3999},selectedDates);
-assert.equal(strip.total,7199);assert.equal(strip.peakPct,135);assert.equal(strip.peak,5);
-assert.equal(stripStats(week4.dates,{},new Set()).total,0);
-console.log('Weekly scan strip: month boundaries, selected total, peak percentage and empty dates passed.');
+const dec=weekRanges('2026-12');
+assert.deepEqual(dec.map(r=>[r.start.slice(8),r.end.slice(8)]),[['01','05'],['06','12'],['13','19'],['20','26'],['27','31']]);
+assert.equal(dec.flatMap(r=>r.dates).length,31);
+assert.equal(weekRanges('2028-02').flatMap(r=>r.dates).length,29);
+assert.equal(weekRanges('2026-08').length,6);
+const data={'2026-12-25':1500,'2026-12-26':1700,'2026-12-27':3999};
+const monthStrip=stripStats(dec,data,0,'2026-12-28');
+assert.equal(monthStrip.total,7199);assert.equal(monthStrip.average,7199/5);
+const week4=stripStats(dec,data,4,'2026-12-28');
+assert.equal(week4.total,3200);assert.equal(week4.average,3200/7);
+const week5=stripStats(dec,data,5,'2026-12-28');
+assert.equal(week5.average,3999/2);assert.equal(week5.bars.length,5);assert.equal(week5.bars[2].elapsed,false);
+assert.equal(stripStats(dec,{},5,'2026-12-26').average,null);
+console.log('Month and week scan strip: Sunday–Saturday, short weeks, totals, elapsed averages and future dates passed.');

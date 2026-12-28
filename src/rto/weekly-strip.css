@@ -7,16 +7,8 @@
 #dashboardRoot .weekly-strip{min-width:0;padding:12px}
 .weekly-title{margin:0 0 9px}
 .weekly-controls{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:11px;color:#a1aec3}
-.weekly-week,.weekly-date{display:flex;align-items:center;gap:4px;background:#202e43;border:1px solid #40516a;border-radius:6px;white-space:nowrap;padding:0 7px;min-height:27px}
+.weekly-week{display:flex;align-items:center;gap:4px;background:#202e43;border:1px solid #40516a;border-radius:6px;white-space:nowrap;padding:0 7px;min-height:27px}
 .weekly-week select{width:auto;max-width:155px;margin:0;padding:3px 2px;color:#e2e8f0;background:#202e43;border:0;font-size:11px;min-height:0}
-.weekly-date{position:relative;display:block;z-index:2}
-.weekly-date summary{cursor:pointer;padding:6px 0;color:#e2e8f0;font-size:11px;list-style:none}
-.weekly-date summary::after{content:' ⌄'}
-.weekly-options{position:absolute;top:calc(100% + 4px);left:0;min-width:190px;background:#17243a;border:1px solid #40516a;padding:8px;border-radius:8px;box-shadow:0 8px 22px #0006;z-index:30}
-.weekly-option-actions{display:flex;gap:5px;margin-bottom:4px}
-.weekly-option-actions button{font-size:10px;padding:4px 6px;min-height:0}
-.weekly-checks label{display:flex;gap:6px;align-items:center;padding:4px;color:#e2e8f0;cursor:pointer}
-.weekly-checks input{width:14px;height:14px;min-height:0;margin:0;accent-color:#8b5cf6}
 .weekly-total{margin-left:auto;color:#a1aec3;font-size:11px}
 .weekly-chart{overflow-x:auto;min-height:160px;padding-top:36px}
 .weekly-plot{display:grid;grid-template-columns:48px minmax(0,1fr);min-width:410px}
@@ -37,4 +29,6 @@
 .weekly-legend span:last-child i{background:#8b5cf6}
 .weekly-message{padding:25px 4px;color:#94a3b8;text-align:center;font-size:12px}
 @media(max-width:1100px){#dashboardRoot .weekly-layout{grid-template-columns:minmax(0,1fr)}#dashboardRoot .weekly-side{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:650px){#dashboardRoot .weekly-main .legacy-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#dashboardRoot .weekly-side{grid-template-columns:1fr}.weekly-total{margin-left:0}.weekly-plot{min-width:440px}.weekly-options{left:auto;right:0}}
+@media(max-width:650px){#dashboardRoot .weekly-main .legacy-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#dashboardRoot .weekly-side{grid-template-columns:1fr}.weekly-total{margin-left:0}.weekly-plot{min-width:440px}}
+
+.weekly-day-label small{display:block;color:#a1aec3;font-size:9px;font-weight:400;margin-top:3px}.weekly-average{color:#c4b5fd;font-weight:600;padding-top:3px}.weekly-day.future .weekly-value{color:#64748b}.weekly-chart{min-height:175px}
