@@ -226,3 +226,14 @@ assert.equal(latestCourierVehicle(history,'other',vehicleDay),'MH04AB1234');
 assert.equal(latestCourierVehicle(history,'delhivery','2026-12-27'),'');
 assert.equal(latestCourierVehicle(history,'delhivery','2026-12-25'),'MH04XY1234');
 console.log('Courier vehicle suggestions: latest valid confirmed batch, date isolation, deleted/invalid entries excluded.');
+
+const {weekRanges,stripStats}=await import('../src/rto/weekly-strip.js');
+const week4=weekRanges('2026-12')[3];
+assert.equal(week4.start,'2026-12-22');assert.equal(week4.end,'2026-12-28');
+assert.equal(weekRanges('2026-12')[4].dates.length,3);
+assert.equal(weekRanges('2028-02')[4].dates.length,1);
+const selectedDates=new Set(['2026-12-25','2026-12-26','2026-12-27']);
+const strip=stripStats(week4.dates,{'2026-12-25':1500,'2026-12-26':1700,'2026-12-27':3999},selectedDates);
+assert.equal(strip.total,7199);assert.equal(strip.peakPct,135);assert.equal(strip.peak,5);
+assert.equal(stripStats(week4.dates,{},new Set()).total,0);
+console.log('Weekly scan strip: month boundaries, selected total, peak percentage and empty dates passed.');

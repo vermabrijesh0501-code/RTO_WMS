@@ -1,0 +1,40 @@
+#dashboardRoot .weekly-layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:9px;align-items:start}
+#dashboardRoot .weekly-main,#dashboardRoot .weekly-side{display:grid;gap:9px;min-width:0}
+#dashboardRoot .weekly-main .legacy-card-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#dashboardRoot .weekly-main>.legacy-panel,#dashboardRoot .weekly-side>.legacy-panel{margin:0;min-width:0}
+#dashboardRoot .weekly-side .account-mini .legacy-panel-head{display:block}
+#dashboardRoot .weekly-side .account-mini .legacy-panel-head select{max-width:100%;margin:8px 0}
+#dashboardRoot .weekly-strip{min-width:0;padding:12px}
+.weekly-title{margin:0 0 9px}
+.weekly-controls{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:11px;color:#a1aec3}
+.weekly-week,.weekly-date{display:flex;align-items:center;gap:4px;background:#202e43;border:1px solid #40516a;border-radius:6px;white-space:nowrap;padding:0 7px;min-height:27px}
+.weekly-week select{width:auto;max-width:155px;margin:0;padding:3px 2px;color:#e2e8f0;background:#202e43;border:0;font-size:11px;min-height:0}
+.weekly-date{position:relative;display:block;z-index:2}
+.weekly-date summary{cursor:pointer;padding:6px 0;color:#e2e8f0;font-size:11px;list-style:none}
+.weekly-date summary::after{content:' ⌄'}
+.weekly-options{position:absolute;top:calc(100% + 4px);left:0;min-width:190px;background:#17243a;border:1px solid #40516a;padding:8px;border-radius:8px;box-shadow:0 8px 22px #0006;z-index:30}
+.weekly-option-actions{display:flex;gap:5px;margin-bottom:4px}
+.weekly-option-actions button{font-size:10px;padding:4px 6px;min-height:0}
+.weekly-checks label{display:flex;gap:6px;align-items:center;padding:4px;color:#e2e8f0;cursor:pointer}
+.weekly-checks input{width:14px;height:14px;min-height:0;margin:0;accent-color:#8b5cf6}
+.weekly-total{margin-left:auto;color:#a1aec3;font-size:11px}
+.weekly-chart{overflow-x:auto;min-height:160px;padding-top:36px}
+.weekly-plot{display:grid;grid-template-columns:48px minmax(0,1fr);min-width:410px}
+.weekly-axis{height:105px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;padding-right:7px;transform:translateY(-5px);font-size:10px;color:#94a3b8}
+.weekly-bars{position:relative;display:grid;grid-template-columns:repeat(var(--day-count),minmax(0,1fr));gap:6px}
+.weekly-grid{position:absolute;inset:0 0 auto;height:105px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.weekly-grid i{display:block;border-top:1px dashed #334155}.weekly-grid i:last-child{border-top:1px solid #475569}
+#dashboardRoot .weekly-day{position:relative;background:none;border:0;box-shadow:none;min-width:0;padding:0 3px;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;color:#94a3b8;font-weight:400}
+.weekly-bar-slot{height:105px;display:flex;align-items:flex-end;justify-content:center}
+.weekly-bar{position:relative;height:var(--bar-height);width:78%;max-width:110px;background:#475569;border-radius:5px 5px 0 0}
+.weekly-value{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px}
+.weekly-peak{display:block;border:1px solid #6353a1;background:#30294d;color:#c4b5fd;border-radius:12px;padding:2px 5px;font-size:9px;margin:0 auto 3px}
+.weekly-day.highlight .weekly-bar{background:linear-gradient(180deg,#9258ff,#8552e8);box-shadow:0 0 12px #8b5cf655}
+.weekly-day.highlight .weekly-value,.weekly-day.highlight .weekly-day-label{color:#f8fafc;font-weight:600}
+.weekly-day-label{font-size:10px;white-space:nowrap;text-align:center}
+.weekly-legend{display:flex;gap:16px;justify-content:center;color:#94a3b8;font-size:10px;margin:4px 0 0}
+.weekly-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#475569;margin-right:4px}
+.weekly-legend span:last-child i{background:#8b5cf6}
+.weekly-message{padding:25px 4px;color:#94a3b8;text-align:center;font-size:12px}
+@media(max-width:1100px){#dashboardRoot .weekly-layout{grid-template-columns:minmax(0,1fr)}#dashboardRoot .weekly-side{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){#dashboardRoot .weekly-main .legacy-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#dashboardRoot .weekly-side{grid-template-columns:1fr}.weekly-total{margin-left:0}.weekly-plot{min-width:440px}.weekly-options{left:auto;right:0}}
