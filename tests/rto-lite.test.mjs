@@ -243,3 +243,12 @@ const week5=stripStats(dec,data,5,'2026-12-28');
 assert.equal(week5.average,3999/2);assert.equal(week5.bars.length,5);assert.equal(week5.bars[2].elapsed,false);
 assert.equal(stripStats(dec,{},5,'2026-12-26').average,null);
 console.log('Month and week scan strip: Sunday–Saturday, short weeks, totals, elapsed averages and future dates passed.');
+
+const {reportSelection,reportGroups}=await import('../src/rto/report-filters.js');
+assert.deepEqual(reportSelection('multiple','','',['2026-12-28','2026-12-25','2026-12-28'],'client','courier','closed'),{start:'2026-12-25',end:'2026-12-28',dates:['2026-12-25','2026-12-28'],client:'client',courier:'courier',status:'closed'});
+assert.throws(()=>reportSelection('range','2026-12-28','2026-12-25',[]));
+assert.throws(()=>reportSelection('range','2026-01-01','2026-12-28',[]));
+assert.throws(()=>reportSelection('multiple','','',[]));
+const groupStats=reportGroups([{id:'a',receipt_date:'2026-12-25',client_id:'x',client_name:'Account X',courier_id:'y',courier_name:'Courier Y',status:'closed',received:2},{id:'b',receipt_date:'2026-12-28',client_id:'x',client_name:'Account X',courier_id:'z',courier_name:'Courier Z',status:'awaiting_pod',received:3}],{a:{Good:1,Damage:1},b:{Good:2,'Open Box':1}});
+assert.equal(groupStats.total.received,5);assert.equal(groupStats.total.conditions.Good,3);assert.equal(groupStats.total.pending,1);assert.equal(groupStats.account[0].received,5);assert.equal(groupStats.courier.length,2);assert.equal(groupStats.accountDate.length,2);assert.equal(groupStats.courierDate.length,2);
+console.log('Report filter validation and date/account/courier QC breakdown passed.');
