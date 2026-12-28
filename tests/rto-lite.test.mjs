@@ -272,3 +272,9 @@ assert.match(mailPlan('2026-12-25 to 2026-12-27',mailRangeRows,configs)[0].subje
 assert.deepEqual(dateRange('last30','2026-12-28'),{start:'2026-11-29',end:'2026-12-28'});
 await assert.rejects(collectMailRows({start:'2026-12-25',end:'2026-12-26'},async()=>null),/access denied/);
 console.log('Mail period collection, client isolation, actual AWB dates and Last 30 Days passed.');
+
+const {activeClients}=await import('../src/rto/core.js');
+const selectableMasterRows=[{id:'active',kind:'client',active:true},{id:'inactive',kind:'client',active:false},{id:'hold',kind:'client',active:false,on_hold:true},{id:'courier',kind:'courier',active:true}];
+assert.deepEqual(activeClients(selectableMasterRows).map(m=>m.id),['active']);
+selectableMasterRows[1].active=true;
+assert.deepEqual(activeClients(selectableMasterRows).map(m=>m.id),['active','inactive']);

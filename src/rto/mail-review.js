@@ -82,7 +82,7 @@ export function showMailReview({date,plans,mode,oauth,config,download,canSend}){
    const token=await authorizeGmail(oauth,config,true,from,GMAIL_SEND_SCOPE);
    await verifyGmailSender(token,from);
    for(const p of chosen){
-    if(closed||!await canSend())throw Error('Client mail access is no longer available.');
+    if(closed||!await canSend(p))throw Error('Client is no longer active or client mail access is unavailable.');
     status.textContent='Preparing '+p.name+'…';
     const fields=validateClientMail(p),content=clientMailContent(p);
     const mime=await composeMime({...fields,...content,attachments:[{name:fileName,blob:reportWorkbook(date,p.rows)}]});

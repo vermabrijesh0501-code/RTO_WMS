@@ -23,3 +23,6 @@ export function latestCourierVehicle(batches,courierId,date){
  }
  return latest?normalizeVehicle(latest.vehicle):'';
 }
+
+// Only active client master records are eligible for operational selection.
+export const activeClients=masters=>masters.filter(m=>m.kind==='client'&&m.active===true);
